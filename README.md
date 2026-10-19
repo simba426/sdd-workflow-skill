@@ -1,12 +1,95 @@
 # SDD Workflow Skill
 
-通用、可追溯的 Spec-driven Development Skill，覆盖 Greenfield 初始化、既有规范迁移、PRD 审批、OpenSpec Change、契约优先实施、验证与归档。
+面向 Codex 的通用 Spec-driven Development（SDD）工作流 Skill。它用可持久化的 PRD、稳定契约、OpenSpec Change 和验证证据代替不可追溯的临时计划，让新需求、功能迭代、Bugfix 与工程变更都能从产品意图追溯到最终交付。
 
-## 环境
+核心追溯链：
+
+```text
+PRD / REQ / AC
+      ↓
+Feature Rule → API / Data / UI / Event 等专项契约
+      ↓
+OpenSpec Change：Proposal → Contract Impact → Design → Tasks → Evidence
+      ↓
+实现 / 测试 / 发布引用 → Archive
+```
+
+## 目录
+
+- [为什么使用它](#为什么使用它)
+- [工作原理](#工作原理)
+- [环境要求](#环境要求)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [初始化新项目](#初始化新项目)
+- [接入已有项目](#接入已有项目)
+- [从 PRD 到交付的完整流程](#从-prd-到交付的完整流程)
+- [常见变更如何进入流程](#常见变更如何进入流程)
+- [状态恢复、追溯与审计](#状态恢复追溯与审计)
+- [安全边界](#安全边界)
+- [开发与验证](#开发与验证)
+
+## 为什么使用它
+
+常规对话式开发容易把需求澄清、开发计划和审批结论留在聊天记录里。`sdd-workflow` 将这些信息写入仓库内的正式 artifact，使任何新的 Agent 或团队成员都可以从 Git 恢复当前状态。
+
+- **标准产品输入**：通过多轮 PRD workshop 固化用户、范围、边界、交互、REQ、AC 和关键测试场景。
+- **稳定追溯**：以稳定 ID 连接 PRD、Requirement、Acceptance Criteria、Feature Rule、专项契约、Change 与 Evidence。
+- **契约优先**：先批准契约影响并更新当前态契约，再修改实现与测试。
+- **可恢复执行**：工作流状态来自仓库 artifact，不依赖原始对话或 Plan Mode。
+- **受控决策**：Gate A–D 保留给人类；Agent 可以起草、检查和报告，但不能替用户批准。
+- **单一真源**：OpenSpec 只保存交付过程，稳定契约保存在项目配置声明的位置；禁止向 `openspec/specs/` 同步第二份当前契约。
+- **Brownfield 安全迁移**：先扫描、哈希、分类和生成候选树，源文件变化或语义未确认时阻止切换。
+
+## 工作原理
+
+Skill 将职责分成五类 artifact：
+
+| Artifact | 负责内容 | 不负责内容 |
+|---|---|---|
+| PRD | 问题、用户、范围、REQ、AC、关键场景 | 技术设计、代码任务、执行结果 |
+| Feature Rule | 当前业务行为与边界 | 产品背景、一次性交付计划 |
+| 专项契约 | API、数据、UI、事件、部署等精确结构 | 重复描述产品意图 |
+| OpenSpec Change | Proposal、契约影响、设计、任务、Evidence、交付引用 | 第二份当前态业务契约 |
+| Git / Archive | 历史与已完成交付 | 当前行为说明 |
+
+完整生命周期由四个 Gate 约束：
+
+```mermaid
+flowchart LR
+    A[PRD workshop] --> GA{Gate A\n产品批准}
+    GA --> P[Proposal]
+    P --> C[Contract Impact]
+    C --> GB{Gate B\n契约批准}
+    GB --> D[Design]
+    D --> T[Tasks]
+    T --> GC{Gate C\n实施授权}
+    GC --> I[契约优先实施]
+    I --> E[Evidence]
+    E --> GD{Gate D\n验证与归档批准}
+    GD --> R[Archive]
+```
+
+OpenSpec Change 使用固定的五制品 DAG：
+
+```text
+proposal → contract-impact → design → tasks → evidence
+```
+
+每轮只生成一个处于 `ready` 状态的 artifact，便于逐步 review。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责需求澄清、语义分类、契约判断以及与用户完成 Gate。
+
+## 环境要求
 
 - Python 3.11+
 - OpenSpec CLI 1.14.1
-- Python 依赖见 `skills/sdd-workflow/scripts/requirements.txt`
+- Codex Skills 支持
+- Git，且建议配置 `user.name` 和 `user.email`
+
+Python 运行依赖：
+
+```powershell
+python -m pip install -r skills/sdd-workflow/scripts/requirements.txt
+```
 
 开发依赖：
 
@@ -14,18 +97,491 @@
 python -m pip install -r requirements-dev.txt
 ```
 
-## 安装
-
-将 `skills/sdd-workflow` 完整复制到 `$CODEX_HOME/skills/sdd-workflow`。目标目录已存在时停止，由使用者明确选择升级或另一个目标；安装流程不得覆盖已有 Skill。
-
-发布到 GitHub 后，也可以使用 Codex `skill-installer` 从仓库的 `skills/sdd-workflow` 路径安装。
-
-## 验证
+确认 OpenSpec 版本：
 
 ```powershell
-python -m ruff check skills/sdd-workflow/scripts/sdd.py tests/sdd_workflow
-python -m pytest tests/sdd_workflow -q
-python C:\Users\XZN1WX\.codex\skills\.system\skill-creator\scripts\quick_validate.py skills/sdd-workflow
+openspec --version
+# 1.14.1
 ```
 
-Forward Test 的 case、fixture builder 与 scorecard schema 位于 `tests/sdd_workflow/`。运行产物保存在其 `results/` 下且不提交。
+## 安装
+
+### 从 GitHub 安装
+
+仓库发布到 GitHub 后，可以在 Codex 中使用 `skill-installer` 安装仓库内的 `skills/sdd-workflow` 路径：
+
+```text
+请安装 https://github.com/<owner>/<repo>/tree/<ref>/skills/sdd-workflow 中的 Skill
+```
+
+安装后在下一轮对话中使用 `$sdd-workflow`。
+
+### 从本地仓库安装
+
+PowerShell：
+
+```powershell
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
+$target = Join-Path $codexHome "skills\sdd-workflow"
+
+if (Test-Path $target) {
+    throw "目标已存在，请先明确升级策略：$target"
+}
+
+Copy-Item -Recurse "skills\sdd-workflow" $target
+```
+
+Bash：
+
+```bash
+codex_home="${CODEX_HOME:-$HOME/.codex}"
+target="$codex_home/skills/sdd-workflow"
+test ! -e "$target" || { echo "Target already exists: $target" >&2; exit 1; }
+cp -R skills/sdd-workflow "$target"
+```
+
+安装流程会在目标已存在时停止，避免静默覆盖个人 Skill。重新启动 Codex 或在下一轮对话中确认 Skill 已被发现。
+
+## 快速开始
+
+推荐通过对话调用 Skill，而不是手工编写 artifact：
+
+```text
+使用 $sdd-workflow 检查当前项目状态，并告诉我下一步允许执行什么。
+```
+
+常用指令：
+
+```text
+使用 $sdd-workflow 初始化当前项目的 SDD。
+使用 $sdd-workflow 梳理一个新需求，PRD 编号由我提供。
+使用 $sdd-workflow 继续 PRD-1001。
+使用 $sdd-workflow 基于 PRD-1001 创建 Change CHG-1001。
+使用 $sdd-workflow 继续 CHG-1001。
+使用 $sdd-workflow 审计当前追溯关系和契约漂移。
+```
+
+Skill 会报告：`Subject`、`State`、`Completed`、`Gate`、`Verification`、`Blockers` 和 `Next`。
+
+后续 CLI 示例默认在目标项目根目录执行，并使用以下 PowerShell 变量：
+
+```powershell
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
+$sdd = Join-Path $codexHome "skills\sdd-workflow\scripts\sdd.py"
+$project = (Get-Location).Path
+```
+
+## 初始化新项目
+
+### 1. 准备参数
+
+至少确认：
+
+- OpenSpec 精确版本，例如 `1.14.1`
+- 项目语言和时区
+- PRD、Change、Decision 的 ID 来源和格式
+- 专项契约类型及文件 glob，例如 API、数据模型或 UI
+- 项目验证命令
+
+示例对话：
+
+```text
+使用 $sdd-workflow 初始化这个新项目。
+OpenSpec 使用 1.14.1，语言为 zh-CN，时区为 Asia/Shanghai。
+PRD、CHG、ADR 编号由我手动提供。
+API 契约位于 .sdd/contracts/api/**/*.md。
+我确认按这些参数初始化。
+```
+
+### 2. 由 Skill 初始化
+
+Skill 会检查 `.sdd` 与 OpenSpec 目标是否安全，然后调用：
+
+```powershell
+python $sdd --root $project init `
+  --openspec-version 1.14.1 `
+  --language zh-CN `
+  --timezone Asia/Shanghai `
+  --contract-kind "api=.sdd/contracts/api/**/*.md"
+```
+
+可以重复使用 `--contract-kind ID=GLOB` 声明更多专项契约：
+
+```powershell
+--contract-kind "data=.sdd/contracts/data/**/*.md" `
+--contract-kind "ui=.sdd/contracts/ui/**/*.md"
+```
+
+### 3. 检查生成结果
+
+默认结构：
+
+```text
+.sdd/
+├── config.yaml
+├── requirements/prds/
+├── contracts/features/
+├── decisions/
+├── migrations/archive/
+└── templates/
+
+openspec/
+├── config.yaml
+├── changes/archive/
+└── schemas/sdd-change/
+```
+
+专项契约路径由 `.sdd/config.yaml` 中的 `contracts.kinds` 声明，不要求都位于 `.sdd/`。
+
+验证：
+
+```powershell
+python $sdd --root $project status
+python $sdd --root $project validate --trace
+openspec schema validate sdd-change
+```
+
+Greenfield 初始化完成的判断标准：
+
+- `.sdd/config.yaml` 可以加载；
+- OpenSpec 精确版本匹配；
+- `sdd-change` schema 有效并包含五制品 DAG；
+- `openspec/specs/` 不存在或为空；
+- `validate --trace` 没有错误 finding。
+
+## 接入已有项目
+
+已有规范的项目不能直接假设为 Greenfield。先让 Skill 只读评估：
+
+```text
+使用 $sdd-workflow 评估当前项目的既有需求、Feature、API、数据模型、ADR 和 OpenSpec 配置。
+先给出 Greenfield、路径映射或受控迁移三者中的一个建议，不要修改文件。
+```
+
+Skill 会选择一种接入方式：
+
+| 方式 | 适用条件 | 结果 |
+|---|---|---|
+| Greenfield | 项目没有稳定规范 | 创建新的 `.sdd` 和 OpenSpec 结构 |
+| 路径映射 | 既有文档已有稳定 ID、状态、来源、Rule owner、可安全回写且校验完整 | `.sdd/config.yaml` 映射既有真源，不复制内容 |
+| 受控迁移 | 任一映射条件不满足 | 全量 inventory、人工分类、候选树验证和显式 cutover |
+
+### 路径映射
+
+当既有规范已经满足协议要求时：
+
+1. 用户确认采用路径映射。
+2. Skill 初始化新的 `.sdd/config.yaml` 和一个全新的 OpenSpec 根目录。
+3. 在 `paths.*` 和 `contracts.kinds[*].files` 中指向既有规范位置。
+4. 运行 `validate --trace`，解决重复 ID、缺失 owner Rule、缺失 Gate 或追溯断点。
+5. 保持既有文件为唯一真源，不在 `.sdd` 复制第二份内容。
+
+### 受控迁移
+
+假设既有规范位于 `legacy-spec/`，先创建不可变清单：
+
+```powershell
+New-Item -ItemType Directory -Force .sdd-migration | Out-Null
+
+python $sdd --root $project migrate inventory `
+  --source legacy-spec `
+  --output .sdd-migration/inventory.json
+```
+
+存在多个源目录时重复传入 `--source`。然后由用户提供正式迁移 ID：
+
+```powershell
+python $sdd --root $project migrate plan `
+  --inventory .sdd-migration/inventory.json `
+  --migration-id MIG-1001 `
+  --output .sdd-migration/MIG-1001-plan.md
+```
+
+接下来通过对话完成语义映射：
+
+```text
+使用 $sdd-workflow 继续 MIG-1001。
+逐文件确认 PRD、Feature Rule、专项契约、Decision、历史记录或 Unknown 分类。
+在我确认映射前，不要生成候选树或执行切换。
+```
+
+确认映射后，Skill 才会初始化候选 artifact root：
+
+```powershell
+python $sdd --root $project init `
+  --openspec-version 1.14.1 `
+  --artifact-root .sdd-migration `
+  --openspec-root .sdd-migration/openspec `
+  --reuse-artifact-root
+```
+
+`--reuse-artifact-root` 只允许复用已经保存 Inventory/Plan 的候选目录；`.sdd/config.yaml` 与 OpenSpec 目标仍必须是新的。
+
+切换前必须重新验证源哈希：
+
+```powershell
+python $sdd --root $project migrate verify-source `
+  --inventory .sdd-migration/inventory.json
+```
+
+只有以下条件全部成立才能 cutover：
+
+- 所有文件均已分类，Unknown 为零；
+- 重复 ID、owner 冲突和信息损失风险已解决；
+- 候选树通过协议、追溯和项目验证；
+- `verify-source` 确认源文件未变化；
+- 用户使用完整迁移 ID 明确批准切换。
+
+Skill 不自动猜测既有文档的语义，也不会在未批准时覆盖或删除源规范。
+
+## 从 PRD 到交付的完整流程
+
+以下示例使用 `PRD-1001` 和 `CHG-1001`。正式 ID 始终来自项目配置声明的 provider；默认 `manual` 表示由用户输入，Skill 不自动生成或递增编号。
+
+### 1. PRD workshop
+
+发起需求：
+
+```text
+使用 $sdd-workflow 梳理“批量导出”需求。
+PRD 编号为 PRD-1001。先通过多轮对话确认需求，不要创建 Change。
+```
+
+Skill 每轮最多提出三个相关问题，并逐步确认：
+
+- 问题、用户与业务结果；
+- In Scope、Non-goals 与兼容策略；
+- 权限、数据、交互、失败恢复与非功能边界；
+- Requirements、Acceptance Criteria 与关键测试场景；
+- 发布、迁移、监控和 Open Questions。
+
+每轮结论经过用户确认后才写入 PRD。产品内容完整时，PRD 进入 `in-review`。
+
+### 2. Gate A：批准产品意图
+
+普通的“确认”不会批准 PRD。使用包含完整 ID 的明确指令：
+
+```text
+批准 PRD-1001
+```
+
+Skill 记录批准人、带时区时间、对话来源和说明。批准后的规范性 PRD 内容保持不可变；如果后续改变用户结果或 AC，应创建 successor PRD，而不是静默改写历史。
+
+### 3. 创建 Change Proposal
+
+```text
+使用 $sdd-workflow 基于已批准的 PRD-1001 创建功能 Change。
+CHG 编号为 CHG-1001，标题为“批量导出交付”，范围仅包含 AC-01 和 AC-02，风险为 medium。
+```
+
+`proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。第一轮只生成 Proposal。
+
+### 4. 契约影响与 Gate B
+
+```text
+继续 CHG-1001，生成契约影响。
+```
+
+`contract-impact.md` 必须列出：
+
+- PRD/AC → Feature Rule → 交付结果 → Evidence 的追溯；
+- Feature、Decision、Migration、Release；
+- `.sdd/config.yaml` 配置的每一种专项契约；
+- 兼容、迁移、灰度、回滚和所有权影响；
+- `none` 影响的具体原因。
+
+Review 后明确批准：
+
+```text
+批准 CHG-1001 的契约影响（Gate B）
+```
+
+### 5. Design、Tasks 与 Gate C
+
+```text
+继续 CHG-1001，生成 design。
+继续 CHG-1001，生成 tasks。
+```
+
+Design 记录必要的交付取舍；不需要额外设计时也必须说明原因。Tasks 按以下顺序组织：
+
+1. 稳定契约；
+2. 实现与聚焦测试；
+3. 单向派生产物；
+4. 集成验证与 Evidence。
+
+每个 checkbox 都必须包含可观察结果和 `Verify` 条件。是否需要人工 Gate C 由 `.sdd/config.yaml` 的 `workflow.implementation_authorization` 决定；需要时使用：
+
+```text
+批准 CHG-1001 的实施（Gate C）
+```
+
+### 6. 契约优先实施
+
+```text
+使用 $sdd-workflow 实施 CHG-1001。
+```
+
+Skill 按相邻 Task group 推进：
+
+1. 更新 Feature Rule 和受影响的专项稳定契约；
+2. 运行契约校验；
+3. 修改实现和就近测试；
+4. 更新单向派生产物；
+5. 执行 Task 的 Verify；
+6. 只有验证通过后才勾选 Task。
+
+如果实现过程中发现新的用户结果或 AC 变化，流程返回 PRD；如果发现未声明的契约影响，更新 Contract Impact 并重新经过 Gate B。
+
+### 7. Evidence 与交付验证
+
+```text
+使用 $sdd-workflow 验证 CHG-1001，并生成 Evidence。
+```
+
+`evidence.md` 使用稳定的 `EV-NN` 记录：覆盖的 AC/Rule、命令或人工步骤、环境、时间、结果和证据引用。验证至少包括：
+
+```powershell
+python $sdd --root $project validate --trace
+python $sdd --root $project trace CHG-1001
+openspec validate --changes --strict
+```
+
+失败和 blocked 结果必须原样记录，不能因为“修复看起来正确”而改成 passed。
+
+### 8. Gate D 与归档
+
+当 Tasks、关键 AC/Rule Evidence、项目守卫、OpenSpec strict validation、交付引用和漂移检查全部完成后：
+
+```text
+批准归档 CHG-1001
+```
+
+Skill 归档完整 Change，随后确认：
+
+- active Change 已移除；
+- archive 中只有一个同 ID 记录；
+- 稳定契约仍在项目配置的位置；
+- `openspec/specs/` 为空；
+- 归档过程没有执行 spec sync。
+
+## 常见变更如何进入流程
+
+| 变更类型 | 来源要求 |
+|---|---|
+| 新功能 / Enhancement | 必须引用已批准 PRD |
+| 已批准范围内的迭代 | 引用原 PRD，并证明 AC 未改变 |
+| Bugfix | 引用预期行为对应的 PRD/AC，或既有 legacy Rule |
+| Refactor / Tooling / CI / 非规范文档 | 在允许的项目策略下记录具体 `no_prd_reason` |
+| 改变用户可观察结果 | 返回 PRD workshop，不能用 Bugfix 或 Tooling 绕过 Gate A |
+
+示例：
+
+```text
+使用 $sdd-workflow 创建工具链 Change CHG-2001：为 lint 增加缓存，不改变运行时或用户行为。
+```
+
+Skill 应创建 `type: tooling` Proposal、保留空 PRD 引用，并写明具体 `no_prd_reason`，而不是虚构产品 PRD。
+
+## 状态恢复、追溯与审计
+
+对话中断后可以直接恢复：
+
+```text
+使用 $sdd-workflow 继续 PRD-1001。
+使用 $sdd-workflow 继续 CHG-1001。
+```
+
+如果存在多个活动对象且用户没有提供完整 ID，Skill 会列出候选并停止推进。
+
+确定性命令：
+
+```powershell
+# 当前活动对象和解析问题
+python $sdd --root $project status
+
+# 查看单个对象
+python $sdd --root $project status --subject CHG-1001
+
+# 校验协议、Gate、owner 与追溯
+python $sdd --root $project validate --trace
+
+# 输出全部或指定对象的追溯图
+python $sdd --root $project trace
+python $sdd --root $project trace PRD-1001
+```
+
+审计请求只读运行 `status`、`trace` 与 `validate --trace`，不会自动创建 PRD、Change 或修改当前契约。
+
+## 安全边界
+
+以下情况会停止状态推进，同时尽可能完成安全的只读检查：
+
+- 缺少正式对象 ID，或存在多个同等候选；
+- ID、frontmatter、路径、引用或生命周期状态冲突；
+- Gate A/B 或项目配置要求的 Gate C/D 尚未批准；
+- 产品范围、AC、风险接受或关键 Open Question 未解决；
+- OpenSpec 缺失、版本不匹配、schema 不是 `sdd-change`，或无法排除 spec sync；
+- 初始化目标内已有 OpenSpec 文件；
+- 迁移存在 Unknown、信息损失或源哈希变化；
+- 验证失败，或目标文件与用户未确认的修改重叠；
+- 需要外部权限、凭据或组织决策。
+
+特别注意：
+
+- `确认` 不等于批准；正式批准必须包含动作、对象含义和完整 ID。
+- Skill 不生成、递增、复用或释放正式 ID。
+- 已批准 PRD 的产品意图变化通过 successor PRD 表达。
+- 初始化不会把现有 OpenSpec 文件当作占位文件覆盖。
+- Plan Mode 只用于临时推理；正式计划必须保存在 Change Tasks。
+
+## 项目结构
+
+```text
+skills/sdd-workflow/
+├── SKILL.md                  # Agent 入口和路由
+├── agents/openai.yaml        # Codex UI 元数据
+├── scripts/sdd.py            # 确定性 CLI
+├── references/               # 按流程分支加载的规则
+└── assets/
+    ├── default-config.yaml
+    ├── schemas/
+    ├── openspec/
+    └── templates/
+
+tests/sdd_workflow/
+├── test_cli_e2e.py
+├── test_forward_fixture_builder.py
+├── test_install_smoke.py
+├── forward_cases.yaml
+└── scorecard.schema.json
+```
+
+协议细节见 [`SKILL.md`](skills/sdd-workflow/SKILL.md)，各流程分支见 [`references/`](skills/sdd-workflow/references/)。
+
+## 开发与验证
+
+创建隔离环境：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+提交前：
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/sdd.py tests/sdd_workflow
+.\.venv\Scripts\python.exe -m pytest tests/sdd_workflow -q
+```
+
+测试覆盖：
+
+- Greenfield 初始化与五制品 OpenSpec DAG；
+- OpenSpec 精确版本与已有目录防覆盖；
+- Brownfield inventory、迁移计划和源哈希漂移；
+- PRD Gate、Rule owner、重复 ID 和 trace；
+- 隔离 `CODEX_HOME` 安装后的真实初始化；
+- 10 个 blind Forward Test case 及隐藏 scorecard。
+
+Forward Test 运行产物保存在 `tests/sdd_workflow/results/`，不提交到 Git。
