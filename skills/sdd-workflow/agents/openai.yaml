@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Workflow"
+  short_description: "Drive traceable spec-first delivery with PRD and OpenSpec"
+  default_prompt: "Use $sdd-workflow to initialize or continue a traceable spec-driven development workflow."

@@ -1,0 +1,92 @@
+---
+protocol: sdd/v1
+kind: migration-plan
+id: MIG-<id>
+title: <title>
+status: draft
+owner: <owner>
+created_at: <ISO-8601 with offset>
+source_roots: []
+target_root: .sdd
+source_snapshot: <inventory-hash>
+review:
+  gate: migration-cutover-approval
+  decision: pending
+  actor: null
+  at: null
+  source: null
+  note: null
+extensions: {}
+---
+
+# <Migration ID>: <Title>
+
+## Intent and Scope
+
+- **Intent**: <why this migration is required>
+- **In scope**: <source specs and related rules>
+- **Non-goals**: <what will not be reconstructed or changed>
+
+## Source Inventory
+
+| Source root / file set | Format | Files | Snapshot hash | Notes |
+|---|---|---:|---|---|
+| `<path>` | <format> | <count> | `<hash>` | <notes> |
+
+## Classification Summary
+
+| Logical kind | Identified | Ambiguous | Unknown |
+|---|---:|---:|---:|
+| PRD | <count> | <count> | <count> |
+| Feature Rule | <count> | <count> | <count> |
+| Specialized Contract | <count> | <count> | <count> |
+| Decision | <count> | <count> | <count> |
+| Historical / process content | <count> | <count> | <count> |
+
+## Source-to-Target Mapping
+
+| Source anchor | Target artifact | Action | Stable ID strategy | Information risk |
+|---|---|---|---|---|
+| `<path#section>` | `<target path>` | copy/split/merge/rewrite/archive/drop | preserve/assign/legacy | <none or risk> |
+
+## Identity and Traceability Policy
+
+- **Existing IDs**: <preservation rule>
+- **Missing PRD source**: `legacy-untraced`
+- **New Rule IDs**: <assignment and review rule>
+- **Duplicate handling**: <resolution>
+- **Owner-rule derivation**: <method>
+
+## Candidate Target Tree
+
+```text
+<planned .sdd and openspec structure>
+```
+
+## Ambiguities and Blockers
+
+| ID | Source | Question / conflict | Owner | Resolution | Status |
+|---|---|---|---|---|---|
+| MIG-Q-01 | `<path>` | <question> | <owner> | <decision or pending> | open/resolved |
+
+## Validation Plan
+
+- <protocol validation>
+- <traceability validation>
+- <project-specific verification>
+- <information-loss comparison>
+
+## Cutover Plan
+
+1. <recheck source snapshot>
+2. <materialize candidate>
+3. <run validation>
+4. <archive/remove old source of truth>
+5. <enable new config and OpenSpec>
+
+## Rollback Plan
+
+- **Trigger**: <failure condition>
+- **File operations**: <reversal>
+- **Config reversal**: <reversal>
+- **Validation after rollback**: <command/result>

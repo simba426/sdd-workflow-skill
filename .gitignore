@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.install-test/
+tests/sdd_workflow/results/*
+!tests/sdd_workflow/results/.gitignore

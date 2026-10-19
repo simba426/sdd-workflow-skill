@@ -1,0 +1,735 @@
+#!/usr/bin/env python3
+"""Deterministic project operations for the sdd-workflow skill."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from dataclasses import asdict, dataclass
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from typing import Any, Iterable
+
+try:
+    import yaml
+except ImportError as exc:  # pragma: no cover - environment failure
+    raise SystemExit("PyYAML is required: python -m pip install -r scripts/requirements.txt") from exc
+
+try:
+    from jsonschema import Draft202012Validator
+except ImportError as exc:  # pragma: no cover - environment failure
+    raise SystemExit("jsonschema is required: python -m pip install -r scripts/requirements.txt") from exc
+
+
+PROTOCOL = "sdd/v1"
+TOP_LEVEL_KEYS = {
+    "version", "project", "paths", "identity", "contracts", "workflow",
+    "openspec", "verification", "extensions",
+}
+PATH_KEYS = {
+    "prds", "features", "decisions", "migration_archive",
+    "template_overrides", "cache",
+}
+TERMINAL_PRD = {"approved", "superseded", "withdrawn"}
+ACTIVE_PRD = {"discovery", "draft", "in-review"}
+CHANGE_ARTIFACTS = {
+    "change-proposal": "proposal.md",
+    "contract-impact": "contract-impact.md",
+    "change-design": "design.md",
+    "change-tasks": "tasks.md",
+    "change-evidence": "evidence.md",
+}
+REF_KEY = re.compile(r"(?:^|[-_])(refs?|owner[-_]rules?)$")
+REFERENCE_TOKEN = re.compile(r"\b(?:[A-Za-z][A-Za-z0-9._-]*/)?(?:PRD|CHG|REQ|AC|TC|RULE|ADR|EV)-[A-Za-z0-9._-]+\b")
+RULE_HEADING = re.compile(r"^###\s+(RULE-[A-Za-z0-9._-]+)\b", re.MULTILINE)
+PRD_ITEM_HEADING = re.compile(r"^#{2,6}\s+((?:REQ|AC|TC)-[A-Za-z0-9._-]+)\b", re.MULTILINE)
+CHECKBOX = re.compile(r"^\s*-\s*\[[ xX]\]\s+(.+)$", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    severity: str
+    message: str
+    artifact: str | None = None
+    reference: str | None = None
+    remediation: str | None = None
+
+
+@dataclass
+class Artifact:
+    path: Path
+    metadata: dict[str, Any]
+    body: str
+
+    @property
+    def kind(self) -> str:
+        return str(self.metadata.get("kind", ""))
+
+    @property
+    def object_id(self) -> str | None:
+        value = self.metadata.get("id") or self.metadata.get("change_id")
+        return str(value) if value is not None else None
+
+
+class SddError(RuntimeError):
+    pass
+
+
+def skill_root() -> Path:
+    return Path(__file__).resolve().parents[1]
+
+
+def repo_root(raw: str | None) -> Path:
+    return Path(raw or os.getcwd()).resolve()
+
+
+def relative(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(path.resolve())
+
+
+def discover_config(start: Path, explicit: str | None = None) -> Path:
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(Path(explicit).expanduser())
+    elif os.environ.get("SDD_CONFIG"):
+        candidates.append(Path(os.environ["SDD_CONFIG"]).expanduser())
+    else:
+        current = start.resolve()
+        candidates.extend(parent / ".sdd" / "config.yaml" for parent in (current, *current.parents))
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved.is_file():
+            return resolved
+    raise SddError("SDD_CONFIG_NOT_FOUND: no .sdd/config.yaml was discovered")
+
+
+def require_mapping(value: Any, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise SddError(f"CONFIG_TYPE: {label} must be a mapping")
+    return value
+
+
+def reject_unknown(mapping: dict[str, Any], allowed: set[str], label: str) -> None:
+    unknown = sorted(set(mapping) - allowed)
+    if unknown:
+        raise SddError(f"CONFIG_UNKNOWN_FIELD: {label} contains {', '.join(unknown)}")
+
+
+def load_project(start: Path, explicit: str | None = None) -> tuple[Path, Path, dict[str, Any]]:
+    config_path = discover_config(start, explicit)
+    root = config_path.parent.parent.resolve()
+    config = require_mapping(yaml.safe_load(config_path.read_text(encoding="utf-8")), "config")
+    schema = json.loads((skill_root() / "assets" / "schemas" / "config.schema.json").read_text(encoding="utf-8"))
+    errors = sorted(Draft202012Validator(schema).iter_errors(config), key=lambda item: list(item.absolute_path))
+    if errors:
+        first = errors[0]
+        location = ".".join(str(item) for item in first.absolute_path) or "config"
+        raise SddError(f"CONFIG_SCHEMA: {location}: {first.message}")
+    reject_unknown(config, TOP_LEVEL_KEYS, "config")
+    missing = sorted(TOP_LEVEL_KEYS - set(config))
+    if missing:
+        raise SddError(f"CONFIG_REQUIRED: missing {', '.join(missing)}")
+    if config["version"] != 1:
+        raise SddError("CONFIG_VERSION: version must equal 1")
+
+    paths = require_mapping(config["paths"], "paths")
+    reject_unknown(paths, PATH_KEYS, "paths")
+    if set(paths) != PATH_KEYS:
+        raise SddError(f"CONFIG_REQUIRED: paths must define {', '.join(sorted(PATH_KEYS))}")
+    for name, raw in paths.items():
+        resolved = (root / str(raw)).resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise SddError(f"PATH_OUTSIDE_REPO: paths.{name} resolves outside the repository") from exc
+
+    openspec = require_mapping(config["openspec"], "openspec")
+    allowed_open = {"executable", "version", "root", "schema", "spec_sync"}
+    reject_unknown(openspec, allowed_open, "openspec")
+    if openspec.get("schema") != "sdd-change" or openspec.get("spec_sync") != "forbidden":
+        raise SddError("OPENSPEC_POLICY: schema must be sdd-change and spec_sync must be forbidden")
+    return root, config_path, config
+
+
+def parse_frontmatter(path: Path) -> Artifact:
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        return Artifact(path, {}, text)
+    match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)(.*)$", text, re.DOTALL)
+    if not match:
+        raise SddError(f"FRONTMATTER_INVALID: {path}")
+    metadata = yaml.safe_load(match.group(1)) or {}
+    if not isinstance(metadata, dict):
+        raise SddError(f"FRONTMATTER_TYPE: {path}")
+    return Artifact(path, metadata, match.group(2))
+
+
+def markdown_files(root: Path, config: dict[str, Any]) -> list[Path]:
+    paths = config["paths"]
+    files: set[Path] = set()
+    for key in ("prds", "features", "decisions"):
+        base = (root / paths[key]).resolve()
+        if base.exists():
+            files.update(base.rglob("*.md"))
+    for contract in config["contracts"].get("kinds", []):
+        for pattern in contract.get("files", []):
+            files.update(path for path in root.glob(pattern) if path.is_file())
+    open_root = (root / config["openspec"]["root"]).resolve()
+    changes = open_root / "changes"
+    if changes.exists():
+        files.update(changes.rglob("*.md"))
+    migration = (root / paths["migration_archive"]).resolve()
+    if migration.exists():
+        files.update(migration.rglob("*.md"))
+    return sorted(files)
+
+
+def catalog(root: Path, config: dict[str, Any]) -> tuple[list[Artifact], list[Finding]]:
+    artifacts: list[Artifact] = []
+    findings: list[Finding] = []
+    for path in markdown_files(root, config):
+        try:
+            artifacts.append(parse_frontmatter(path))
+        except (OSError, UnicodeError, yaml.YAMLError, SddError) as exc:
+            findings.append(Finding("FRONTMATTER_INVALID", "error", str(exc), relative(path, root)))
+    return artifacts, findings
+
+
+def refs_from(value: Any, key: str = "") -> set[str]:
+    refs: set[str] = set()
+    if isinstance(value, dict):
+        for child_key, child in value.items():
+            if REF_KEY.search(str(child_key)):
+                if isinstance(child, list):
+                    refs.update(str(item) for item in child if item)
+                elif child:
+                    refs.add(str(child))
+            refs.update(refs_from(child, str(child_key)))
+    elif isinstance(value, list):
+        for child in value:
+            refs.update(refs_from(child, key))
+    return refs
+
+
+def rule_ids(artifact: Artifact) -> set[str]:
+    feature = artifact.object_id or ""
+    return {f"{feature}/{rule}" for rule in RULE_HEADING.findall(artifact.body)}
+
+
+def prd_item_ids(artifact: Artifact) -> set[str]:
+    prd_id = artifact.object_id or ""
+    if artifact.kind != "prd" or not prd_id:
+        return set()
+    return {f"{prd_id}/{item}" for item in PRD_ITEM_HEADING.findall(artifact.body)}
+
+
+def feature_rule_trace_edges(artifact: Artifact) -> set[tuple[str, str, str]]:
+    if artifact.kind != "feature" or not artifact.object_id:
+        return set()
+    matches = list(RULE_HEADING.finditer(artifact.body))
+    edges: set[tuple[str, str, str]] = set()
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(artifact.body)
+        block = artifact.body[match.start():end]
+        rule = f"{artifact.object_id}/{match.group(1)}"
+        for reference in REFERENCE_TOKEN.findall(block):
+            if reference.startswith("PRD-") and "/REQ-" in reference:
+                edges.add((reference, rule, "implemented-by"))
+            elif re.fullmatch(r"ADR-[0-9]{4}", reference):
+                edges.add((reference, rule, "governs"))
+    return edges
+
+
+def approval_decision(value: Any) -> str | None:
+    return str(value.get("decision")) if isinstance(value, dict) and value.get("decision") else None
+
+
+def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
+    artifacts, findings = catalog(root, config)
+    identities: dict[str, list[Artifact]] = {}
+    known_refs: set[str] = set()
+
+    for artifact in artifacts:
+        rel = relative(artifact.path, root)
+        meta = artifact.metadata
+        if not meta:
+            findings.append(Finding("FRONTMATTER_MISSING", "warning", "Managed Markdown has no frontmatter", rel))
+            continue
+        if meta.get("protocol") != PROTOCOL:
+            findings.append(Finding("PROTOCOL_INVALID", "error", f"protocol must be {PROTOCOL}", rel))
+        if not artifact.kind:
+            findings.append(Finding("KIND_MISSING", "error", "kind is required", rel))
+        if artifact.object_id:
+            identities.setdefault(artifact.object_id, []).append(artifact)
+            known_refs.add(artifact.object_id)
+        known_refs.update(REFERENCE_TOKEN.findall(artifact.body))
+        known_refs.update(rule_ids(artifact))
+        known_refs.update(prd_item_ids(artifact))
+
+        if artifact.kind == "prd":
+            prd_id = artifact.object_id
+            if prd_id and prd_id.lower() not in artifact.path.name.lower():
+                findings.append(Finding("ID_FILENAME_MISMATCH", "error", "PRD ID is absent from filename", rel, prd_id))
+            if meta.get("status") == "approved" and approval_decision(meta.get("approval")) != "approved":
+                findings.append(Finding("GATE_A_MISSING", "error", "Approved PRD requires an approved Gate A record", rel, prd_id))
+
+        if artifact.kind == "feature":
+            blocks = re.split(r"(?=^###\s+RULE-)", artifact.body, flags=re.MULTILINE)
+            for block in blocks:
+                heading = RULE_HEADING.search(block)
+                if not heading:
+                    continue
+                req = re.search(r"\*\*requirement-refs\*\*:\s*\[(.*?)\]", block)
+                legacy = re.search(r"\*\*legacy-source\*\*:\s*true\b", block, re.IGNORECASE)
+                no_prd = re.search(r"\*\*no-prd-reason\*\*:\s*(.+)", block)
+                decisions = re.search(r"\*\*decision-refs\*\*:\s*\[(.*?)\]", block)
+                no_prd_value = no_prd.group(1).strip().strip("`").lower() if no_prd else ""
+                has_no_prd = no_prd_value not in {"", "null", "none"}
+                modes = int(bool(req and req.group(1).strip())) + int(bool(legacy)) + int(bool(has_no_prd and decisions and decisions.group(1).strip()))
+                if modes != 1:
+                    reference = f"{artifact.object_id}/{heading.group(1)}"
+                    findings.append(Finding("RULE_SOURCE_INVALID", "error", "Rule must use exactly one Requirement, Legacy, or No-PRD + Decision source", rel, reference))
+
+        if artifact.kind == "change-tasks":
+            for task in CHECKBOX.findall(artifact.body):
+                if "Verify:" not in task and "验证：" not in task:
+                    findings.append(Finding("TASK_VERIFY_MISSING", "error", "Every task checkbox requires an inline Verify condition", rel, task[:80]))
+
+        if artifact.kind == "contract-impact":
+            for contract in config["contracts"].get("kinds", []):
+                kind_id = str(contract["id"])
+                if not re.search(rf"\b{re.escape(kind_id)}\b", artifact.body, re.IGNORECASE):
+                    findings.append(Finding("CONTRACT_KIND_UNACCOUNTED", "error", f"Contract impact does not account for configured kind {kind_id}", rel, kind_id))
+
+    for object_id, matches in identities.items():
+        unique_paths = {item.path for item in matches}
+        kinds = {item.kind for item in matches}
+        allowed_change_bundle = object_id.startswith("CHG-") and kinds.issubset(set(CHANGE_ARTIFACTS))
+        if len(unique_paths) > 1 and not allowed_change_bundle:
+            findings.append(Finding("ID_DUPLICATE", "error", f"ID appears in {len(unique_paths)} artifacts", reference=object_id))
+
+    all_rules = set().union(*(rule_ids(a) for a in artifacts if a.kind == "feature"))
+    for artifact in artifacts:
+        rel = relative(artifact.path, root)
+        owner_values: set[str] = set()
+        for contract in config["contracts"].get("kinds", []):
+            artifact_rel = Path(rel)
+            if any(artifact_rel.match(pattern) for pattern in contract.get("files", [])):
+                raw = artifact.metadata.get(contract.get("owner_rule_key", "owner-rules"), [])
+                owner_values.update(str(item) for item in raw) if isinstance(raw, list) else owner_values.add(str(raw))
+        raw_generic = artifact.metadata.get("owner_rules", [])
+        owner_values.update(str(item) for item in raw_generic) if isinstance(raw_generic, list) else None
+        if artifact.kind == "specialized-contract" and not owner_values:
+            findings.append(Finding("CONTRACT_OWNER_MISSING", "error", "Specialized contract requires at least one owner Rule", rel))
+        for owner in owner_values:
+            if owner and owner not in all_rules:
+                findings.append(Finding("TRACE_MISSING_RULE", "error", "Specialized contract references an unknown Rule", rel, owner))
+
+    open_root = root / config["openspec"]["root"]
+    executable = str(config["openspec"]["executable"])
+    expected_version = str(config["openspec"]["version"])
+    resolved_executable = shutil.which(executable)
+    if not resolved_executable:
+        findings.append(Finding("OPENSPEC_EXECUTABLE_MISSING", "error", f"OpenSpec executable was not found: {executable}"))
+    else:
+        try:
+            version_result = subprocess.run(
+                [resolved_executable, "--version"],
+                cwd=open_root.parent,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            findings.append(Finding("OPENSPEC_VERSION_TIMEOUT", "error", "OpenSpec version check timed out"))
+        else:
+            installed_version = version_result.stdout.strip().splitlines()[0] if version_result.stdout.strip() else ""
+            if version_result.returncode != 0 or not installed_version:
+                findings.append(Finding("OPENSPEC_VERSION_UNAVAILABLE", "error", "OpenSpec did not return a usable version"))
+            elif installed_version != expected_version:
+                findings.append(Finding(
+                    "OPENSPEC_VERSION_MISMATCH",
+                    "error",
+                    f"OpenSpec version {installed_version} does not match configured {expected_version}",
+                    remediation=f"Install {executable} {expected_version} or update the reviewed project configuration",
+                ))
+    schema_file = open_root / "schemas" / "sdd-change" / "schema.yaml"
+    if not schema_file.is_file():
+        findings.append(Finding("OPENSPEC_SCHEMA_MISSING", "error", "sdd-change schema is missing", relative(schema_file, root)))
+    else:
+        schema_text = schema_file.read_text(encoding="utf-8")
+        if "spec sync" not in schema_text.lower() and "spec_sync" not in schema_text.lower():
+            findings.append(Finding("OPENSPEC_SYNC_GUARD_MISSING", "error", "Schema does not explicitly forbid spec sync", relative(schema_file, root)))
+    specs_dir = open_root / "specs"
+    if specs_dir.exists() and any(specs_dir.rglob("*")):
+        findings.append(Finding("OPENSPEC_SECOND_SOURCE", "error", "openspec/specs contains files and risks a second current-contract source", relative(specs_dir, root)))
+    return findings
+
+
+def trace_graph(root: Path, config: dict[str, Any]) -> dict[str, Any]:
+    artifacts, parse_findings = catalog(root, config)
+    nodes: dict[str, dict[str, str]] = {}
+    edges: set[tuple[str, str, str]] = set()
+    for artifact in artifacts:
+        source = artifact.object_id or relative(artifact.path, root)
+        if source.startswith("CHG-"):
+            nodes[source] = {"kind": "change", "artifact": relative(artifact.path.parent, root)}
+        else:
+            nodes[source] = {"kind": artifact.kind or "markdown", "artifact": relative(artifact.path, root)}
+        contained = rule_ids(artifact) | prd_item_ids(artifact)
+        for rule in rule_ids(artifact):
+            nodes[rule] = {"kind": "feature-rule", "artifact": relative(artifact.path, root)}
+            edges.add((source, rule, "contains"))
+        for item in prd_item_ids(artifact):
+            item_kind = item.rsplit("/", 1)[-1].split("-", 1)[0].lower()
+            nodes[item] = {"kind": item_kind, "artifact": relative(artifact.path, root)}
+            edges.add((source, item, "contains"))
+        edges.update(feature_rule_trace_edges(artifact))
+        refs = refs_from(artifact.metadata)
+        if artifact.kind.startswith("change-") or artifact.kind == "contract-impact":
+            refs.update(REFERENCE_TOKEN.findall(artifact.body))
+        refs.discard(source)
+        refs.difference_update(contained)
+        refs.difference_update(item.rsplit("/", 1)[-1] for item in contained)
+        for target in refs:
+            edges.add((source, target, "references"))
+    return {
+        "nodes": [{"id": key, **value} for key, value in sorted(nodes.items())],
+        "edges": [{"source": s, "target": t, "relation": r} for s, t, r in sorted(edges)],
+        "findings": [asdict(item) for item in parse_findings],
+    }
+
+
+def write_json(data: Any, output: str | None) -> None:
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if output:
+        Path(output).resolve().write_text(payload, encoding="utf-8")
+    else:
+        print(payload, end="")
+
+
+def init_project(args: argparse.Namespace) -> int:
+    root = repo_root(args.root)
+    config_path = root / ".sdd" / "config.yaml"
+    if config_path.exists():
+        raise SddError(f"INIT_EXISTS: {relative(config_path, root)} already exists")
+    assets = skill_root() / "assets"
+    config = yaml.safe_load((assets / "default-config.yaml").read_text(encoding="utf-8"))
+    artifact_root = Path(args.artifact_root).as_posix().rstrip("/")
+    openspec_root = Path(args.openspec_root).as_posix().rstrip("/")
+    if not artifact_root or not openspec_root:
+        raise SddError("INIT_ROOT: artifact and OpenSpec roots must not be empty")
+    artifact_path = (root / artifact_root).resolve()
+    open_root = (root / openspec_root).resolve()
+    for label, target in (("artifact", artifact_path), ("OpenSpec", open_root)):
+        try:
+            target.relative_to(root)
+        except ValueError as exc:
+            raise SddError(f"INIT_ROOT_OUTSIDE_REPO: {label} root resolves outside the repository") from exc
+        reuse_artifacts = label == "artifact" and args.reuse_artifact_root
+        if target.exists() and any(target.iterdir()) and not reuse_artifacts:
+            raise SddError(f"INIT_TARGET_NOT_EMPTY: {relative(target, root)} already contains files")
+
+    config["project"]["language"] = args.language
+    config["project"]["timezone"] = args.timezone
+    config["openspec"]["version"] = args.openspec_version
+    config["openspec"]["root"] = openspec_root
+    config["paths"] = {
+        "prds": f"{artifact_root}/requirements/prds",
+        "features": f"{artifact_root}/contracts/features",
+        "decisions": f"{artifact_root}/decisions",
+        "migration_archive": f"{artifact_root}/migrations/archive",
+        "template_overrides": f"{artifact_root}/templates",
+        "cache": f"{artifact_root}/.cache",
+    }
+    for entry in args.contract_kind:
+        if "=" not in entry:
+            raise SddError("INIT_CONTRACT_KIND: use ID=GLOB")
+        kind_id, pattern = entry.split("=", 1)
+        config["contracts"]["kinds"].append({
+            "id": kind_id,
+            "format": "markdown",
+            "files": [pattern],
+            "owner_rule_key": "owner_rules",
+            "validators": [],
+            "allow_multiple_owner_rules": True,
+        })
+
+    for key in ("prds", "features", "decisions", "migration_archive", "template_overrides", "cache"):
+        (root / config["paths"][key]).mkdir(parents=True, exist_ok=True)
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    schema_root = open_root / "schemas" / "sdd-change"
+    template_root = schema_root / "templates"
+    template_root.mkdir(parents=True, exist_ok=True)
+    (open_root / "changes" / "archive").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(assets / "openspec" / "config.yaml", open_root / "config.yaml")
+    shutil.copy2(assets / "openspec" / "schemas" / "sdd-change" / "schema.yaml", schema_root / "schema.yaml")
+    for name in ("proposal.md", "contract-impact.md", "design.md", "tasks.md", "evidence.md"):
+        shutil.copy2(assets / "templates" / name, template_root / name)
+    print(f"Initialized SDD project at {root}")
+    return 0
+
+
+def status_project(args: argparse.Namespace) -> int:
+    start = repo_root(args.root)
+    root, config_path, config = load_project(start, args.config)
+    artifacts, parse_findings = catalog(root, config)
+    counts: dict[str, int] = {}
+    active: list[dict[str, str]] = []
+    for artifact in artifacts:
+        counts[artifact.kind or "unmanaged"] = counts.get(artifact.kind or "unmanaged", 0) + 1
+        state = str(artifact.metadata.get("status", ""))
+        if artifact.kind == "prd" and state in ACTIVE_PRD:
+            active.append({"id": artifact.object_id or "unknown", "kind": artifact.kind, "status": state, "artifact": relative(artifact.path, root)})
+        if artifact.kind == "change-proposal" and "/archive/" not in f"/{relative(artifact.path, root)}":
+            active.append({"id": artifact.object_id or "unknown", "kind": "change", "status": state or "derived-by-openspec", "artifact": relative(artifact.path.parent, root)})
+    result = {
+        "project_root": str(root),
+        "config": relative(config_path, root),
+        "protocol": PROTOCOL,
+        "counts": dict(sorted(counts.items())),
+        "active": active,
+        "parse_findings": [asdict(item) for item in parse_findings],
+    }
+    if args.subject:
+        graph = trace_graph(root, config)
+        result["subject"] = args.subject
+        result["related_edges"] = [edge for edge in graph["edges"] if args.subject in (edge["source"], edge["target"])]
+    write_json(result, None)
+    return 1 if parse_findings else 0
+
+
+def validate_command(args: argparse.Namespace) -> int:
+    root, _, config = load_project(repo_root(args.root), args.config)
+    findings = validate_project(root, config)
+    if args.trace:
+        graph = trace_graph(root, config)
+        known = {node["id"] for node in graph["nodes"]}
+        for edge in graph["edges"]:
+            target = edge["target"]
+            if target not in known and target.startswith(("PRD-", "CHG-", "ADR-")):
+                findings.append(Finding("TRACE_TARGET_UNKNOWN", "error", "Reference target was not found", reference=target))
+    findings.sort(key=lambda item: (item.severity, item.code, item.artifact or "", item.reference or ""))
+    write_json({"valid": not any(item.severity == "error" for item in findings), "findings": [asdict(item) for item in findings]}, None)
+    return 1 if any(item.severity == "error" for item in findings) else 0
+
+
+def trace_command(args: argparse.Namespace) -> int:
+    root, _, config = load_project(repo_root(args.root), args.config)
+    graph = trace_graph(root, config)
+    if args.reference:
+        selected = {
+            node["id"]
+            for node in graph["nodes"]
+            if node["id"] == args.reference or node["id"].startswith(f"{args.reference}/")
+        }
+        selected.add(args.reference)
+        selected_edges: list[dict[str, str]] = []
+        for _ in range(2):
+            next_edges = [
+                edge
+                for edge in graph["edges"]
+                if edge["source"] in selected or edge["target"] in selected
+            ]
+            selected_edges = next_edges
+            for edge in next_edges:
+                selected.update((edge["source"], edge["target"]))
+        graph["edges"] = selected_edges
+        graph["nodes"] = [node for node in graph["nodes"] if node["id"] in selected]
+    write_json(graph, args.output)
+    return 0
+
+
+def hash_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def classify_source(path: Path, text: str) -> str:
+    lower = f"{path.as_posix()}\n{text[:4000]}".lower()
+    if any(token in lower for token in ("acceptance criterion", "验收标准", "prd-")):
+        return "prd-candidate"
+    if any(token in lower for token in ("rule-", "业务规则", "feature rule")):
+        return "feature-rule-candidate"
+    if any(token in lower for token in ("decision", "adr-", "架构决策")):
+        return "decision-candidate"
+    if any(token in lower for token in ("openapi", "endpoint", "data model", "接口契约", "数据模型")):
+        return "specialized-contract-candidate"
+    return "unknown"
+
+
+def migration_inventory(args: argparse.Namespace) -> int:
+    root = repo_root(args.root)
+    records = []
+    for raw in args.source:
+        source = (root / raw).resolve()
+        try:
+            source.relative_to(root)
+        except ValueError as exc:
+            raise SddError(f"MIGRATION_SOURCE_OUTSIDE_REPO: {source}") from exc
+        candidates = [source] if source.is_file() else sorted(path for path in source.rglob("*") if path.is_file())
+        for path in candidates:
+            try:
+                text = path.read_text(encoding="utf-8") if path.suffix.lower() in {".md", ".yaml", ".yml", ".json", ".txt"} else ""
+            except UnicodeError:
+                text = ""
+            records.append({
+                "source": relative(path, root),
+                "sha256": hash_file(path),
+                "size": path.stat().st_size,
+                "classification": classify_source(path, text),
+            })
+    result = {"protocol": PROTOCOL, "kind": "migration-inventory", "root": str(root), "sources": records}
+    write_json(result, args.output)
+    return 0
+
+
+def migration_plan(args: argparse.Namespace) -> int:
+    inventory_path = Path(args.inventory).resolve()
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    rows = []
+    unknown = 0
+    for item in inventory.get("sources", []):
+        classification = item["classification"]
+        if classification == "unknown":
+            unknown += 1
+        rows.append(f"| `{item['source']}` | `{item['sha256']}` | {classification} | pending | pending-review |")
+    output = Path(args.output).resolve()
+    body = f"""---
+protocol: {PROTOCOL}
+kind: migration-plan
+id: {args.migration_id}
+title: Legacy Spec migration
+status: draft
+source_inventory: {inventory_path.as_posix()}
+source_revision: null
+review:
+  gate: migration-cutover
+  decision: pending
+  actor: null
+  at: null
+  source: null
+  note: null
+extensions: {{}}
+---
+
+# {args.migration_id}: Legacy Spec migration
+
+## Source Snapshot
+
+Inventory contains {len(rows)} files. Unknown classifications: {unknown}.
+
+## Source to Target Mapping
+
+| Source | SHA-256 | Classification | Target | Decision |
+|---|---|---|---|---|
+{chr(10).join(rows)}
+
+## Blockers
+
+- Every `unknown` classification requires human resolution.
+- Every target and decision must be completed before staging.
+- Re-run `migrate verify-source` before cutover.
+
+## Validation
+
+- [ ] Candidate tree passes `validate --trace`.
+- [ ] No product intent was inferred from implementation alone.
+- [ ] No second current-contract source remains after cutover.
+
+## Rollback
+
+Record the reversible file operation list before cutover. This tool does not perform cutover.
+"""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(body, encoding="utf-8")
+    print(output)
+    return 0
+
+
+def migration_verify_source(args: argparse.Namespace) -> int:
+    inventory = json.loads(Path(args.inventory).resolve().read_text(encoding="utf-8"))
+    root = Path(inventory["root"]).resolve()
+    changed = []
+    for item in inventory.get("sources", []):
+        path = root / item["source"]
+        actual = hash_file(path) if path.is_file() else None
+        if actual != item["sha256"]:
+            changed.append({"source": item["source"], "expected": item["sha256"], "actual": actual})
+    write_json({"valid": not changed, "changed": changed}, None)
+    return 1 if changed else 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="sdd", description="Deterministic operations for the sdd-workflow protocol")
+    parser.add_argument("--root", help="Repository root or a directory below it")
+    parser.add_argument("--config", help="Explicit .sdd/config.yaml path")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser("init", help="Initialize a Greenfield SDD project")
+    init.add_argument("--language", default="zh-CN")
+    init.add_argument("--timezone", default="Asia/Shanghai")
+    init.add_argument("--openspec-version", required=True)
+    init.add_argument("--artifact-root", default=".sdd", help="Candidate artifact root; config remains at .sdd/config.yaml")
+    init.add_argument("--openspec-root", default="openspec", help="OpenSpec root relative to the repository")
+    init.add_argument("--reuse-artifact-root", action="store_true", help="Reuse an existing migration artifact root; never reuses OpenSpec or config targets")
+    init.add_argument("--contract-kind", action="append", default=[], metavar="ID=GLOB")
+    init.set_defaults(handler=init_project)
+
+    status = sub.add_parser("status", help="Derive project workflow status")
+    status.add_argument("--subject")
+    status.set_defaults(handler=status_project)
+
+    validate = sub.add_parser("validate", help="Validate protocol artifacts and gates")
+    validate.add_argument("--trace", action="store_true")
+    validate.set_defaults(handler=validate_command)
+
+    trace = sub.add_parser("trace", help="Build the derived traceability graph")
+    trace.add_argument("reference", nargs="?")
+    trace.add_argument("--output")
+    trace.set_defaults(handler=trace_command)
+
+    migrate = sub.add_parser("migrate", help="Prepare a controlled Brownfield migration")
+    migrate_sub = migrate.add_subparsers(dest="migration_command", required=True)
+    inventory = migrate_sub.add_parser("inventory", help="Hash and classify source files without modifying them")
+    inventory.add_argument("--source", action="append", required=True)
+    inventory.add_argument("--output", required=True)
+    inventory.set_defaults(handler=migration_inventory)
+    plan = migrate_sub.add_parser("plan", help="Generate a human-reviewed migration plan")
+    plan.add_argument("--inventory", required=True)
+    plan.add_argument("--migration-id", required=True)
+    plan.add_argument("--output", required=True)
+    plan.set_defaults(handler=migration_plan)
+    verify = migrate_sub.add_parser("verify-source", help="Block cutover when source hashes changed")
+    verify.add_argument("--inventory", required=True)
+    verify.set_defaults(handler=migration_verify_source)
+    return parser
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.handler(args))
+    except (SddError, OSError, yaml.YAMLError, json.JSONDecodeError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

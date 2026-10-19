@@ -1,0 +1,3 @@
+-r skills/sdd-workflow/scripts/requirements.txt
+pytest>=8.0,<9
+ruff>=0.14,<1

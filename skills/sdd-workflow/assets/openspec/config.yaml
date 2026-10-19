@@ -1,0 +1,10 @@
+schema: sdd-change
+
+context: |
+  Stable product intent and current contracts live in the paths declared by .sdd/config.yaml.
+  OpenSpec manages delivery changes only and must not create a second current-contract source.
+  Product changes reference approved PRDs; allowed maintenance work records a concrete no_prd_reason.
+  Update current contracts before implementation and preserve verification in evidence.md.
+
+githubCopilot:
+  cloudAgent: false

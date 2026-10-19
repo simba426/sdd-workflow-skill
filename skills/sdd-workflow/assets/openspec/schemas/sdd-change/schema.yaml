@@ -1,0 +1,69 @@
+name: sdd-change
+version: 1
+description: Contract-first delivery workflow with independent verification evidence
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Delivery source, scope, non-goals, outcome, and risk
+    template: proposal.md
+    instruction: |
+      Create the delivery proposal. Reference an approved PRD or record a concrete
+      allowed no_prd_reason. Keep product background in the PRD. State scope,
+      non-goals, outcome, risk, Rule/AC references, and external references.
+    requires: []
+
+  - id: contract-impact
+    generates: contract-impact.md
+    description: Traceability and stable-contract impact review
+    template: contract-impact.md
+    instruction: |
+      Connect sources and Acceptance Criteria to affected Feature Rules and planned
+      evidence. Account for Feature, Decision, migration, release, and every
+      configured specialized-contract kind. Explain each non-obvious none result.
+      Keep Gate B approval in this artifact and runtime results in evidence.md.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Necessary delivery decisions and trade-offs
+    template: design.md
+    instruction: |
+      Record only delivery decisions not owned by stable contracts. If design is
+      unnecessary, set design_required to false and state the reason. Return to the
+      PRD workflow when a question changes product scope or Acceptance Criteria.
+    requires:
+      - contract-impact
+
+  - id: tasks
+    generates: tasks.md
+    description: Ordered contract-first implementation plan
+    template: tasks.md
+    instruction: |
+      Order stable-contract work before implementation and derived artifacts. Give
+      every checkbox an inline Verify condition. Keep Gate C authorization in this
+      artifact. Archive is a workflow action, not a tracked task.
+    requires:
+      - design
+
+  - id: evidence
+    generates: evidence.md
+    description: Acceptance, Rule, command, scenario, and delivery evidence
+    template: evidence.md
+    instruction: |
+      Add stable EV entries for critical Acceptance Criteria and Feature Rules.
+      Record command or manual steps, environment, timestamp, result, and evidence
+      reference. Keep Gate D review, blocker acceptance, and delivery references here.
+    requires:
+      - tasks
+
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: |
+    Confirm Gate B and configured Gate C before applying. Update reviewed current
+    contracts before implementation, execute one adjacent task group at a time, and
+    record results in evidence.md. Stop on product-scope drift or undeclared contract
+    impact. Never run spec sync or write stable contracts below openspec/specs/.

@@ -1,0 +1,58 @@
+---
+protocol: sdd/v1
+kind: feature
+id: <feature-id>
+title: <feature-title>
+status: active
+owner: <owner>
+decision_refs: []
+implementation_refs: []
+extensions: {}
+---
+
+# <Feature Title>
+
+## 职责
+
+<说明该 Feature 当前负责的能力边界，不复述 PRD 背景。>
+
+## Rules
+
+### RULE-01：<可独立验证的行为名称>
+
+- **status**: `active` | `deprecated` | `superseded-by: RULE-NN`
+- **requirement-refs**: [`PRD-<id>/REQ-NN`]
+- **legacy-source**: `false` | `true`
+- **no-prd-reason**: `null` | `<reason>`
+- **decision-refs**: []
+
+系统必须 <精确、可观察或可验证的当前行为>。
+
+- <紧密服务于同一结果的权限或边界子条款>
+- <异常、事务或并发子条款>
+
+> 来源模式三选一：有效 `requirement-refs`；`legacy-source: true`；或非空 `no-prd-reason` + `decision-refs`。
+
+## 状态机
+
+> 仅在存在明确状态转换时保留。每条转换引用对应 Rule。
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Processing: <RULE-NN trigger>
+    Processing --> Success: <RULE-NN success>
+    Processing --> Failed: <RULE-NN failure>
+```
+
+## 跨 Rule 异常与边界
+
+| Rules | 场景 | 当前行为 |
+|---|---|---|
+| `RULE-01` | <condition> | <error, fallback, or visible result> |
+
+## 主要实现锚点
+
+> 可选、非规范性。只列导航入口，不描述实施步骤。
+
+- `<path-or-symbol>`

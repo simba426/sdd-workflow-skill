@@ -1,0 +1,36 @@
+# Workflow core
+
+## Keep ownership singular
+
+- PRD owns problem, users, scope, Requirements, Acceptance Criteria, and critical scenarios.
+- Feature Rule owns current normative behavior and business boundaries.
+- Specialized Contract owns precise API, data, UI, event, deployment, or other domain structure.
+- Delivery Change owns delivery scope, contract impact, design, Tasks, Evidence, and delivery references.
+- Git and archived Changes own history; current contracts describe only the present.
+
+Use stable references across owners. Keep approved PRD normative content immutable; create a successor PRD when product intent or Acceptance Criteria change.
+
+## Enforce lifecycle gates
+
+| Gate | Required result | Record owner |
+|---|---|---|
+| A Product Approval | Product intent is complete and explicitly approved | PRD `approval` |
+| B Contract Approval | Every current-contract impact is explicit and approved | `contract-impact.md` `review` |
+| C Implementation Authorization | Design/Tasks are ready and configured authorization is satisfied | `tasks.md` `implementation_authorization` |
+| D Verification/Archive | Tasks, Evidence, guards, drift, and delivery refs are complete | `evidence.md` `archive_review` |
+
+An agent may draft and check each Gate; it never supplies a human decision.
+
+## Preserve invariants
+
+1. Maintain one current source for each normative fact.
+2. Require an approved PRD before adding or changing user-observable outcomes.
+3. Mark unknown historical origin as legacy; do not invent a PRD.
+4. Approve contract impact, then update current contracts before implementation.
+5. Return to PRD when implementation reveals product-scope or Acceptance-Criteria changes.
+6. Keep PRD, REQ, AC, Rule, Decision, and Change IDs stable and unique.
+7. Archive only with Evidence coverage for critical ACs and Rules.
+8. Derive recoverable state from artifacts, never chat history.
+9. Generate snapshots and reports from stable contracts in one direction.
+
+Use `blocked` as an execution condition with reason, release condition, and owner; do not add it as a lifecycle state.

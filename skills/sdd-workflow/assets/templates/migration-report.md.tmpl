@@ -1,0 +1,71 @@
+---
+protocol: sdd/v1
+kind: migration-report
+id: MIG-<id>
+plan_ref: MIG-<id>
+status: completed | failed | rolled-back
+started_at: <ISO-8601 with offset>
+completed_at: <ISO-8601 with offset or null>
+actor: <actor>
+source_snapshot_before: <hash>
+source_snapshot_at_cutover: <hash>
+extensions: {}
+---
+
+# <Migration ID>: Migration Report
+
+## Outcome
+
+- **Status**: completed/failed/rolled-back
+- **Summary**: <result>
+- **Cutover commit / delivery ref**: <ref or none>
+
+## Executed Mapping
+
+| Source anchor | Target artifact | Action | Result | Notes |
+|---|---|---|---|---|
+| `<path#section>` | `<target path>` | copy/split/merge/rewrite/archive/drop | passed/failed | <notes> |
+
+## Counts
+
+| Kind | Planned | Created | Updated | Archived | Failed |
+|---|---:|---:|---:|---:|---:|
+| PRD | <n> | <n> | <n> | <n> | <n> |
+| Feature Rule | <n> | <n> | <n> | <n> | <n> |
+| Specialized Contract | <n> | <n> | <n> | <n> | <n> |
+| Decision | <n> | <n> | <n> | <n> | <n> |
+
+## Human Decisions
+
+| Question / conflict | Decision | Actor | At |
+|---|---|---|---|
+| <decision> | <resolution> | <actor> | <timestamp> |
+
+## Validation Results
+
+| Check | Command / method | Result | Output reference |
+|---|---|---|---|
+| Protocol | <command> | passed/failed | <ref> |
+| Traceability | <command> | passed/failed | <ref> |
+| Information loss | <method> | passed/failed | <ref> |
+| Project checks | <commands> | passed/failed/blocked | <ref> |
+
+## Remaining Legacy and Exceptions
+
+| Item | Reason | Owner | Follow-up |
+|---|---|---|---|
+| <item; none 时写“无”> | <reason> | <owner> | <action> |
+
+## Rollback
+
+- **Required**: yes/no
+- **Executed operations**: <operations or none>
+- **Post-rollback validation**: <result or not-applicable>
+
+## Final Assertions
+
+- **Unknown items remaining**: 0/<count>
+- **Duplicate IDs remaining**: 0/<count>
+- **Second current source of truth**: absent/present
+- **New project validation**: passed/failed
+- **Migration archive complete**: yes/no

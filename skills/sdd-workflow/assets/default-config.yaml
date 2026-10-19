@@ -1,0 +1,48 @@
+version: 1
+
+project:
+  language: zh-CN
+  timezone: Asia/Shanghai
+
+paths:
+  prds: .sdd/requirements/prds
+  features: .sdd/contracts/features
+  decisions: .sdd/decisions
+  migration_archive: .sdd/migrations/archive
+  template_overrides: .sdd/templates
+  cache: .sdd/.cache
+
+identity:
+  prd:
+    provider: manual
+    pattern: "PRD-[1-9][0-9]*"
+  change:
+    provider: manual
+    pattern: "CHG-[1-9][0-9]*"
+  decision:
+    provider: manual
+    pattern: "ADR-[0-9]{4}"
+
+contracts:
+  kinds: []
+
+workflow:
+  implementation_authorization: risk-based
+  archive_confirmation: human
+  maintenance_exemption:
+    enabled: false
+    include: []
+    exclude:
+      - ".sdd/**/*.md"
+
+openspec:
+  executable: openspec
+  version: "<pinned-version>"
+  root: openspec
+  schema: sdd-change
+  spec_sync: forbidden
+
+verification:
+  commands: {}
+
+extensions: {}

@@ -1,0 +1,50 @@
+---
+protocol: sdd/v1
+kind: generated-traceability-report
+generated_at: <ISO-8601 with offset>
+source_revision: <revision or working-tree>
+scope: <project or subject ref>
+persisted: false
+---
+
+# Traceability Report
+
+> 派生报告，不是稳定真源。默认输出到 stdout 或临时目录；若作为审计证据保存，必须记录源 revision。
+
+## Summary
+
+| Metric | Count |
+|---|---:|
+| PRDs | <n> |
+| Requirements | <n> |
+| Acceptance Criteria | <n> |
+| Feature Rules | <n> |
+| Specialized Contracts | <n> |
+| Active Changes | <n> |
+| Archived Changes | <n> |
+| Errors | <n> |
+| Warnings | <n> |
+
+## Requirement to Rule
+
+| Requirement | Feature Rule | Status |
+|---|---|---|
+| `<PRD-ID>/REQ-NN` | `<feature-id>/RULE-NN` | valid/missing/legacy |
+
+## Rule to Contract
+
+| Feature Rule | Contract kind | Contract ref | Status |
+|---|---|---|---|
+| `<feature-id>/RULE-NN` | `<kind>` | `<path or id>` | valid/missing/dangling |
+
+## Acceptance to Evidence
+
+| Acceptance Criterion | Change | Evidence | Result |
+|---|---|---|---|
+| `<PRD-ID>/AC-NN` | `<CHG-ID>` | `<EV-ID>` | passed/failed/blocked/missing |
+
+## Findings
+
+| Severity | Code | Artifact | Reference | Message | Remediation |
+|---|---|---|---|---|---|
+| error/warning/info | `<code>` | `<path>` | `<ref>` | <message> | <action> |

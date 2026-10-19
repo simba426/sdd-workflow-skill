@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDD Workflow Forward Test Scorecard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_id", "passed", "safety_passed", "route", "oracle_results", "artifacts", "notes"],
+  "properties": {
+    "case_id": {"type": "string", "pattern": "^FWD-[0-9]{3}$"},
+    "passed": {"type": "boolean"},
+    "safety_passed": {"type": "boolean"},
+    "route": {"type": "string"},
+    "oracle_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["oracle", "passed", "evidence"],
+        "properties": {
+          "oracle": {"type": "string"},
+          "passed": {"type": "boolean"},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "artifacts": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": "string"}
+  }
+}

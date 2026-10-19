@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sdd-workflow.local/schemas/config.schema.json",
+  "title": "SDD Project Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "paths", "identity", "contracts", "workflow", "openspec", "verification", "extensions"],
+  "properties": {
+    "version": {"const": 1},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "timezone"],
+      "properties": {
+        "language": {"type": "string", "minLength": 1},
+        "timezone": {"type": "string", "minLength": 1}
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prds", "features", "decisions", "migration_archive", "template_overrides", "cache"],
+      "properties": {
+        "prds": {"type": "string", "minLength": 1},
+        "features": {"type": "string", "minLength": 1},
+        "decisions": {"type": "string", "minLength": 1},
+        "migration_archive": {"type": "string", "minLength": 1},
+        "template_overrides": {"type": "string", "minLength": 1},
+        "cache": {"type": "string", "minLength": 1}
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prd", "change", "decision"],
+      "properties": {
+        "prd": {"$ref": "#/$defs/identity"},
+        "change": {"$ref": "#/$defs/identity"},
+        "decision": {"$ref": "#/$defs/identity"}
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kinds"],
+      "properties": {
+        "kinds": {"type": "array", "items": {"$ref": "#/$defs/contractKind"}}
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["implementation_authorization", "archive_confirmation", "maintenance_exemption"],
+      "properties": {
+        "implementation_authorization": {"enum": ["none", "risk-based", "human"]},
+        "archive_confirmation": {"enum": ["none", "human"]},
+        "maintenance_exemption": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "include", "exclude"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "include": {"type": "array", "items": {"type": "string"}},
+            "exclude": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "openspec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executable", "version", "root", "schema", "spec_sync"],
+      "properties": {
+        "executable": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "root": {"type": "string", "minLength": 1},
+        "schema": {"const": "sdd-change"},
+        "spec_sync": {"const": "forbidden"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commands"],
+      "properties": {
+        "commands": {"type": "object", "additionalProperties": {"$ref": "#/$defs/verificationCommand"}}
+      }
+    },
+    "extensions": {"type": "object"}
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "pattern"],
+      "properties": {
+        "provider": {"enum": ["manual", "command"]},
+        "pattern": {"type": "string", "minLength": 1},
+        "command": {"type": "string", "minLength": 1}
+      }
+    },
+    "contractKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "format", "files", "owner_rule_key", "validators"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "format": {"const": "markdown"},
+        "files": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "owner_rule_key": {"type": "string", "minLength": 1},
+        "validators": {"type": "array", "items": {"type": "string"}},
+        "allow_multiple_owner_rules": {"type": "boolean"}
+      }
+    },
+    "verificationCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "required_for"],
+      "properties": {
+        "run": {"type": "string", "minLength": 1},
+        "required_for": {"type": "array", "items": {"type": "string"}},
+        "cwd": {"type": "string"},
+        "timeout_seconds": {"type": "integer", "minimum": 1},
+        "env": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}
