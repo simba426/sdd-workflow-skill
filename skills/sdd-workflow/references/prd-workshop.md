@@ -2,7 +2,7 @@
 
 ## Discover product intent
 
-Distinguish a new outcome, changed outcome/Acceptance Criterion, iteration inside approved intent, defect, and non-product maintenance. Ask at most three related questions per turn. Discover repository facts before asking. Persist unknown product decisions as Open Questions and stop only on blockers.
+Distinguish a new outcome, changed outcome/Acceptance Criterion, iteration inside approved intent, defect, and non-product maintenance. Discover repository facts before asking. Ask only about unresolved product decisions whose answers would materially change scope, behavior, Acceptance Criteria, or risk acceptance. Ask at most three related questions in one turn, with no minimum number of turns. When the request already makes the product intent reviewable, ask no discovery questions.
 
 Before creating a formal PRD, require a user/provider supplied ID and verify uniqueness across every lifecycle state. Use `assets/templates/prd.md.tmpl`; keep machine fields stable and localize presentation only.
 
@@ -10,7 +10,9 @@ Before creating a formal PRD, require a user/provider supplied ID and verify uni
 
 Capture problem, users, goals, scope, non-goals, compatibility, permissions, data, interaction, failures/recovery, release considerations, Requirements, Acceptance Criteria, and critical scenarios. Ensure every Requirement has observable AC coverage and high-risk ACs have critical scenarios. Exclude architecture, fields/schema, code paths, implementation Tasks, and executed test results.
 
-At each round, show the conclusions about to persist. Write only after the user confirms that round. Move to `in-review` only when every Gate A check is decidable and no blocking Open Question remains.
+When the user authorizes PRD creation or revision, synthesize and persist the complete reviewable draft in the same interaction once the supplied intent and repository facts are sufficient. Do not require section-by-section confirmation or extra dialogue turns. Record non-blocking uncertainty as explicit assumptions or Open Questions; ask before writing only when a missing decision prevents a coherent draft.
+
+After writing, give a compact review overview covering scope, Requirements/ACs, assumptions, blocking Open Questions, and Gate A state. Move to `in-review` when every Gate A check is decidable and no blocking Open Question remains. Human review may revise the draft before explicit approval.
 
 ## Approve or revise
 

@@ -21,6 +21,8 @@ Use stable references across owners. Keep approved PRD normative content immutab
 
 An agent may draft and check each Gate; it never supplies a human decision.
 
+Gates protect transitions, not drafting. Gate A protects creation of a product Change, Gates B and configured C protect contract application and implementation, and Gate D protects archive. Draft Design and Tasks may be prepared while Gate B is pending so reviewers can assess the complete plan before approval.
+
 ## Preserve invariants
 
 1. Maintain one current source for each normative fact.

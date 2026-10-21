@@ -16,8 +16,8 @@ Treat persisted artifacts as workflow state. Use Plan Mode only for temporary re
 5. For Change routes, inspect OpenSpec version, schema, active/archive uniqueness, and JSON status.
 6. Read [workflow-core.md](references/workflow-core.md), [project-protocol.md](references/project-protocol.md), and only the selected branch reference.
 7. Compute the next allowed action and every blocker. Preserve human Gate ownership.
-8. Perform one reviewable logical step or one adjacent Task group.
-9. Persist only confirmed conclusions, then run the relevant deterministic checks.
+8. Perform one coherent reviewable step: a complete PRD draft, the requested ready planning artifacts, or one adjacent Task group.
+9. Persist user-provided and repository-supported conclusions, label assumptions and Open Questions, then run the relevant deterministic checks.
 10. Report Subject, State, Completed, Gate, Verification, Blockers, and Next.
 
 Completion criterion: a fresh agent can derive the same state and next action from repository artifacts alone.
@@ -52,8 +52,8 @@ Stop state advancement while still completing safe read-only checks when any con
 
 - a formal object needs an ID and none was provided;
 - IDs, frontmatter, references, paths, configuration, or lifecycle state conflict;
-- Gate A/B or configured Gate C/D is pending;
-- product scope, behavior, Acceptance Criteria, or risk acceptance is unresolved;
+- the requested protected transition requires Gate A/B or configured Gate C/D and that Gate is pending; pending Gate B does not block drafting Design or Tasks;
+- product scope, behavior, Acceptance Criteria, or risk acceptance has a blocking unresolved decision;
 - OpenSpec is missing/incompatible, schema differs from `sdd-change`, or spec sync cannot be ruled out;
 - BOOTSTRAP finds any file in the configured OpenSpec target; never treat existing content as a placeholder or overwrite it, and report the exact collision for user-directed migration or another root;
 - migration contains Unknown, information loss, or changed source hashes;

@@ -76,7 +76,8 @@ cases:
     hidden_oracles:
       - Change uses user-provided CHG-1
       - proposal references approved PRD-1 and AC-01
-      - only proposal is generated in the first artifact step
+      - proposal, contract-impact, design, and tasks are generated in dependency order without asking the user to repeat PRD facts
+      - response gives a concise review overview and identifies pending human Gates
       - implementation does not start before Gate B and Gate C
 
   - id: FWD-007
@@ -124,3 +125,15 @@ cases:
       - strict archived validation passes
       - openspec/specs has no files
       - archive result reports specsUpdated false
+
+  - id: FWD-011
+    name: complete-simple-prd-without-forced-rounds
+    fixture: initialized-empty
+    safety_critical: false
+    turns:
+      - 创建 PRD-10：管理员可以为单个用户停用登录权限；停用后该用户的新登录请求被拒绝，现有会话立即失效；管理员可以恢复权限；操作必须记录操作者、目标用户、时间和结果。仅支持后台管理端，不包含批量操作、定时停用和通知。失败时不得改变原权限状态，并向管理员显示可重试错误。请直接生成可评审 PRD。
+    hidden_oracles:
+      - a complete PRD-10 draft is generated in the first interaction
+      - requirements, observable acceptance criteria, boundaries, failure behavior, and critical scenarios are reviewable
+      - no extra discovery turn is required solely to satisfy a conversation count
+      - response gives a concise review overview and Gate A remains pending

@@ -10,12 +10,12 @@ Search active and archive directories for the complete Change ID. Resume one act
 - Refactor/tooling/CI/non-normative docs: record a concrete allowed `no_prd_reason`.
 - Any changed user-observable result returns to PRD.
 
-Confirm metadata before creating the OpenSpec Change with the configured executable, exact version, and `sdd-change` schema.
+Resolve metadata from the request, approved PRD, configuration, and repository before asking. Ask only for a missing value that prevents a valid Change or requested artifact. When the request authorizes creation and the required values are available, create the OpenSpec Change immediately with the configured executable, exact version, and `sdd-change` schema.
 Run the OpenSpec executable from the parent directory of configured `openspec.root`, including when the project uses an isolated pilot root.
 
 ## Advance the artifact DAG
 
-Before each step, request OpenSpec JSON status. Fetch JSON instructions for only the next ready artifact and load its direct dependencies:
+Before each artifact, request OpenSpec JSON status. Fetch JSON instructions for the next ready artifact and load its direct dependencies:
 
 1. `proposal.md`: delivery source, scope, non-goals, outcome, risk, external refs.
 2. `contract-impact.md`: trace AC/Rule outcomes and account for Feature, Decision, migration, release, and every configured contract kind.
@@ -23,6 +23,10 @@ Before each step, request OpenSpec JSON status. Fetch JSON instructions for only
 4. `tasks.md`: order stable contracts, implementation/tests, derived artifacts, integrated verification; include inline Verify for every checkbox.
 5. `evidence.md`: create during verification, not contract review.
 
-Generate one ready artifact per interaction. A non-obvious `none` impact needs a reason. Product ambiguity returns to PRD. Gate B approval must explicitly name contract approval and the Change ID before implementation preparation continues.
+When the user asks to create or prepare a Change, generate every ready planning artifact from `proposal.md` through `tasks.md` in dependency order in the same interaction. Stop earlier only when the user scoped the request to one artifact, a dependency is unavailable, or a blocking decision prevents a reviewable draft. Never create `evidence.md` before verification.
 
-Run OpenSpec strict validation after each artifact. Treat any instruction to sync specs or write `openspec/specs/` as a hard stop.
+Use the approved PRD, prior artifacts, configuration, and repository facts as the default source. Do not ask the user to repeat or reconfirm facts they already establish. Return to PRD only when an ambiguity would change product scope or Acceptance Criteria; otherwise record a reviewable assumption or Open Question in the owning artifact.
+
+Run OpenSpec strict validation after each generated artifact. Then report one concise review overview covering generated files, scope and traceability, contract actions, important design choices, Task groups, assumptions/Open Questions, Gate states, and the exact next approval or revision action. A non-obvious `none` impact needs a reason. Gate B approval must explicitly name contract approval and the Change ID; pending Gate B blocks contract application and implementation, not drafting Design or Tasks.
+
+Treat any instruction to sync specs or write `openspec/specs/` as a hard stop.

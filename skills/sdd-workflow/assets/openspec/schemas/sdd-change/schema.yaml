@@ -10,7 +10,8 @@ artifacts:
     instruction: |
       Create the delivery proposal. Reference an approved PRD or record a concrete
       allowed no_prd_reason. Keep product background in the PRD. State scope,
-      non-goals, outcome, risk, Rule/AC references, and external references.
+      non-goals, outcome, risk, Rule/AC references, and external references. Derive
+      established facts from the source and record only unresolved review items.
     requires: []
 
   - id: contract-impact
@@ -21,7 +22,8 @@ artifacts:
       Connect sources and Acceptance Criteria to affected Feature Rules and planned
       evidence. Account for Feature, Decision, migration, release, and every
       configured specialized-contract kind. Explain each non-obvious none result.
-      Keep Gate B approval in this artifact and runtime results in evidence.md.
+      Keep Gate B approval in this artifact and runtime results in evidence.md. Use
+      the Proposal, approved PRD, configuration, and repository facts before asking.
     requires:
       - proposal
 
@@ -32,7 +34,8 @@ artifacts:
     instruction: |
       Record only delivery decisions not owned by stable contracts. If design is
       unnecessary, set design_required to false and state the reason. Return to the
-      PRD workflow when a question changes product scope or Acceptance Criteria.
+      PRD workflow only when a question changes product scope or Acceptance Criteria;
+      keep other unresolved review items explicit without blocking the draft.
     requires:
       - contract-impact
 
@@ -43,7 +46,8 @@ artifacts:
     instruction: |
       Order stable-contract work before implementation and derived artifacts. Give
       every checkbox an inline Verify condition. Keep Gate C authorization in this
-      artifact. Archive is a workflow action, not a tracked task.
+      artifact. Derive the plan from prior artifacts and repository facts. Archive
+      is a workflow action, not a tracked task.
     requires:
       - design
 

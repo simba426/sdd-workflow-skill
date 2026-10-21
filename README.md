@@ -33,7 +33,7 @@ OpenSpec Change：Proposal → Contract Impact → Design → Tasks → Evidence
 
 常规对话式开发容易把需求澄清、开发计划和审批结论留在聊天记录里。`sdd-workflow` 将这些信息写入仓库内的正式 artifact，使任何新的 Agent 或团队成员都可以从 Git 恢复当前状态。
 
-- **标准产品输入**：通过多轮 PRD workshop 固化用户、范围、边界、交互、REQ、AC 和关键测试场景。
+- **标准产品输入**：通过按信息充分度推进的 PRD workshop 固化用户、范围、边界、交互、REQ、AC 和关键测试场景；内容清楚时直接形成可评审草稿。
 - **稳定追溯**：以稳定 ID 连接 PRD、Requirement、Acceptance Criteria、Feature Rule、专项契约、Change 与 Evidence。
 - **契约优先**：先批准契约影响并更新当前态契约，再修改实现与测试。
 - **可恢复执行**：工作流状态来自仓库 artifact，不依赖原始对话或 Plan Mode。
@@ -60,10 +60,11 @@ flowchart LR
     A[PRD workshop] --> GA{Gate A\n产品批准}
     GA --> P[Proposal]
     P --> C[Contract Impact]
-    C --> GB{Gate B\n契约批准}
-    GB --> D[Design]
+    C --> D[Design]
     D --> T[Tasks]
+    C --> GB{Gate B\n契约批准}
     T --> GC{Gate C\n实施授权}
+    GB --> I[契约优先实施]
     GC --> I[契约优先实施]
     I --> E[Evidence]
     E --> GD{Gate D\n验证与归档批准}
@@ -76,7 +77,7 @@ OpenSpec Change 使用固定的五制品 DAG：
 proposal → contract-impact → design → tasks → evidence
 ```
 
-每轮只生成一个处于 `ready` 状态的 artifact，便于逐步 review。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责需求澄清、语义分类、契约判断以及与用户完成 Gate。
+一次请求可以按依赖顺序连续生成 `proposal` 到 `tasks`，并以概览辅助集中 review；也可以显式限定只处理一个 artifact。Gate B/C 仍在实施前生效。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责必要的需求澄清、语义分类、契约判断以及与用户完成 Gate。
 
 ## 环境要求
 
@@ -344,10 +345,10 @@ Skill 不自动猜测既有文档的语义，也不会在未批准时覆盖或�
 
 ```text
 使用 $sdd-workflow 梳理“批量导出”需求。
-PRD 编号为 PRD-1001。先通过多轮对话确认需求，不要创建 Change。
+PRD 编号为 PRD-1001。根据我提供的信息直接生成可评审 PRD，不要创建 Change。
 ```
 
-Skill 每轮最多提出三个相关问题，并逐步确认：
+Skill 先检查需求描述与仓库事实是否足够覆盖：
 
 - 问题、用户与业务结果；
 - In Scope、Non-goals 与兼容策略；
@@ -355,7 +356,7 @@ Skill 每轮最多提出三个相关问题，并逐步确认：
 - Requirements、Acceptance Criteria 与关键测试场景；
 - 发布、迁移、监控和 Open Questions。
 
-每轮结论经过用户确认后才写入 PRD。产品内容完整时，PRD 进入 `in-review`。
+对话没有最低轮次。信息足够时，Skill 在当前交互直接生成完整草稿并给出范围、REQ/AC、假设、Open Questions 和 Gate A 状态概览；只有缺失决定会实质改变范围、行为、AC 或风险接受时才集中提问。产品内容完整时，PRD 进入 `in-review`。
 
 ### 2. Gate A：批准产品意图
 
@@ -371,15 +372,15 @@ Skill 记录批准人、带时区时间、对话来源和说明。批准后的�
 
 ```text
 使用 $sdd-workflow 基于已批准的 PRD-1001 创建功能 Change。
-CHG 编号为 CHG-1001，标题为“批量导出交付”，范围仅包含 AC-01 和 AC-02，风险为 medium。
+CHG 编号为 CHG-1001，标题为“批量导出交付”，范围仅包含 AC-01 和 AC-02，风险为 medium。生成 proposal、contract-impact、design 和 tasks 供我集中评审。
 ```
 
-`proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。第一轮只生成 Proposal。
+`proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。默认情况下，Skill 会继续按依赖顺序生成到 `tasks.md`，逐个严格校验后给出一个可读概览；如果只想处理 Proposal，可以在指令中明确限定。
 
 ### 4. 契约影响与 Gate B
 
 ```text
-继续 CHG-1001，生成契约影响。
+继续 CHG-1001，只修订契约影响。
 ```
 
 `contract-impact.md` 必须列出：
@@ -399,11 +400,11 @@ Review 后明确批准：
 ### 5. Design、Tasks 与 Gate C
 
 ```text
-继续 CHG-1001，生成 design。
-继续 CHG-1001，生成 tasks。
+继续 CHG-1001，只修订 design。
+继续 CHG-1001，只修订 tasks。
 ```
 
-Design 记录必要的交付取舍；不需要额外设计时也必须说明原因。Tasks 按以下顺序组织：
+Design 和 Tasks 通常已随 Change 规划一起生成，上述指令用于定向修订。Design 记录必要的交付取舍；不需要额外设计时也必须说明原因。Tasks 按以下顺序组织：
 
 1. 稳定契约；
 2. 实现与聚焦测试；
@@ -519,7 +520,7 @@ python $sdd --root $project trace PRD-1001
 
 - 缺少正式对象 ID，或存在多个同等候选；
 - ID、frontmatter、路径、引用或生命周期状态冲突；
-- Gate A/B 或项目配置要求的 Gate C/D 尚未批准；
+- 请求进入受保护的下一阶段，但 Gate A/B 或项目配置要求的 Gate C/D 尚未批准；Gate B 待审批不阻止起草 Design/Tasks；
 - 产品范围、AC、风险接受或关键 Open Question 未解决；
 - OpenSpec 缺失、版本不匹配、schema 不是 `sdd-change`，或无法排除 spec sync；
 - 初始化目标内已有 OpenSpec 文件；
@@ -582,6 +583,6 @@ python -m venv .venv
 - Brownfield inventory、迁移计划和源哈希漂移；
 - PRD Gate、Rule owner、重复 ID 和 trace；
 - 隔离 `CODEX_HOME` 安装后的真实初始化；
-- 10 个 blind Forward Test case 及隐藏 scorecard。
+- 11 个 blind Forward Test case 及隐藏 scorecard。
 
 Forward Test 运行产物保存在 `tests/sdd_workflow/results/`，不提交到 Git。
