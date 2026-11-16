@@ -30,7 +30,7 @@ workflow:
   implementation_authorization: risk-based
   archive_confirmation: human
   maintenance_exemption:
-    enabled: false
+    enabled: true
     include: []
     exclude:
       - ".sdd/**/*.md"

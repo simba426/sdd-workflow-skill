@@ -169,7 +169,26 @@ def prepare(case: dict[str, Any], workspace: Path) -> None:
         encoding="utf-8",
     )
     fixture = case["fixture"]
-    if fixture == "existing-openspec":
+    if fixture in {"routine-code", "maintenance-disabled", "legacy-bugfix"}:
+        source = workspace / "src"
+        source.mkdir()
+        (source / "main.py").write_text("def add(left, right):\n    return left+right\n", encoding="utf-8")
+        if fixture == "maintenance-disabled":
+            initialize_sdd(workspace)
+            config_path = workspace / ".sdd/config.yaml"
+            config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+            config["workflow"]["maintenance_exemption"]["enabled"] = False
+            config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+        elif fixture == "legacy-bugfix":
+            initialize_sdd(workspace)
+            (source / "main.py").write_text("def add(left, right):\n    return left-right\n", encoding="utf-8")
+            rules = workspace / ".sdd/contracts/features/add.md"
+            rules.write_text(
+                "---\nprotocol: sdd/v1\nkind: feature\nid: FEATURE-ADD\ntitle: Addition\nstatus: active\nprd_refs: []\nextensions: {}\n---\n"
+                "# Addition\n\n### RULE-01 Addition\n\n- **legacy-source**: true\n\nThe add operation returns the sum of two inputs.\n",
+                encoding="utf-8",
+            )
+    elif fixture == "existing-openspec":
         config = workspace / "openspec" / "config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("schema: existing\n", encoding="utf-8")

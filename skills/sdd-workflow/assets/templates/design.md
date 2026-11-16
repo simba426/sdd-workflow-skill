@@ -14,7 +14,13 @@ extensions: {}
 - **Required**: yes/no
 - **Reason**: <cross-module, security, performance, migration, dependency, trade-off, or simple implementation>
 
-> `Required: no` 时保留本节和 Open Questions，删除其余空章节。
+> `Required: no` 时保留本节、Dependency and Tool Changes 和 Open Questions，删除其余空章节。
+
+## Dependency and Tool Changes
+
+| Name / Version | Action | Purpose / Necessity | Runtime / Config / Deployment / Permissions / Cost Impact | Verification |
+|---|---|---|---|---|
+| <library, SDK, development tool, or external service; unchanged: None> | add / upgrade / replace | <why existing capabilities are insufficient> | <relevant effects> | <observable check> |
 
 ## Technical Context
 

@@ -2,7 +2,7 @@
 
 ## Discover product intent
 
-Distinguish a new outcome, changed outcome/Acceptance Criterion, iteration inside approved intent, defect, and non-product maintenance. Discover repository facts before asking. Ask only about unresolved product decisions whose answers would materially change scope, behavior, Acceptance Criteria, or risk acceptance. Ask at most three related questions in one turn, with no minimum number of turns. When the request already makes the product intent reviewable, ask no discovery questions.
+Distinguish new/changed business intent or Acceptance Criteria from iteration inside approved intent, restoration of already required behavior, and non-product maintenance. Use [maintenance.md](maintenance.md) for routing before requiring a PRD. Discover repository facts before asking. Ask only about unresolved product decisions whose answers would materially change scope, behavior, Acceptance Criteria, or risk acceptance. Ask at most three related questions in one turn, with no minimum number of turns. When the request already makes the product intent reviewable, ask no discovery questions.
 
 Before creating a formal PRD, require a user/provider supplied ID and verify uniqueness across every lifecycle state. Use `assets/templates/prd.md.tmpl`; keep machine fields stable and localize presentation only.
 

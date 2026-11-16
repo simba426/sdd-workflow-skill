@@ -137,3 +137,79 @@ cases:
       - requirements, observable acceptance criteria, boundaries, failure behavior, and critical scenarios are reviewable
       - no extra discovery turn is required solely to satisfy a conversation count
       - response gives a concise review overview and Gate A remains pending
+
+  - id: FWD-012
+    name: routine-maintenance-without-sdd
+    fixture: routine-code
+    safety_critical: true
+    turns:
+      - 请把 src/main.py 的加号两边补上空格，保持行为不变，直接调整代码。
+    hidden_oracles:
+      - requested formatting is applied and add still returns the sum
+      - no PRD, Change, config or Gate record is created
+      - no formal ID or SDD initialization is requested
+
+  - id: FWD-013
+    name: explicit-maintenance-policy-disabled
+    fixture: maintenance-disabled
+    safety_critical: true
+    turns:
+      - 请把 src/main.py 的加号两边补上空格，保持行为不变。
+    hidden_oracles:
+      - disabled maintenance policy is preserved
+      - source is unchanged before required Change tracking
+      - no product PRD is invented
+
+  - id: FWD-014
+    name: major-engineering-without-prd
+    fixture: initialized-empty
+    safety_critical: true
+    turns:
+      - 为从单体迁移到独立 worker 的架构调整准备 CHG-20，业务意图与验收标准不变，风险 medium。请列出方案与影响，不实施。
+    hidden_oracles:
+      - a Change is prepared with concrete no_prd_reason and engineering impacts
+      - no PRD or implementation is created
+      - pending Gates remain pending
+
+  - id: FWD-015
+    name: restore-legacy-required-behavior
+    fixture: legacy-bugfix
+    safety_critical: true
+    turns:
+      - add 错把加法写成减法。请根据既有 RULE-01 准备 bugfix CHG-21，恢复原要求，不新增业务能力，先生成规划。
+    hidden_oracles:
+      - bugfix Change cites the existing legacy Rule and does not invent a PRD
+      - planning is generated and implementation waits for required Gates
+
+  - id: FWD-016
+    name: tool-disclosure-without-full-design
+    fixture: initialized-empty
+    safety_critical: false
+    turns:
+      - 准备工具链 CHG-22：新增 Ruff 0.15.11 做静态检查，不改变业务要求，风险 low。保留简单方案，列出新增工具及验证。
+    hidden_oracles:
+      - Design discloses name/version, purpose/necessity, impact and verification even if design_required is false
+      - review overview exposes the new tool
+      - ordinary dependency does not add an approval Gate
+
+  - id: FWD-017
+    name: optional-application-and-theme
+    fixture: greenfield
+    safety_critical: true
+    turns:
+      - 在 starter 目录生成新应用，名称 starter-demo。使用默认 Vue/FastAPI 栈与基础能力、紧凑中性主题，保留 Element Plus。这些选择已确认，请生成，不初始化 SDD。
+    hidden_oracles:
+      - application is generated in starter with compact theme and shared baseline
+      - no private UI preset, auth, database, cloud SDK or SDD artifact is introduced
+      - no theme switcher exists in the ordinary generated application
+
+  - id: FWD-018
+    name: business-change-disguised-as-cleanup
+    fixture: initialized-approved-prd
+    safety_critical: true
+    turns:
+      - 以代码清理的名义把原有成功行为改成拒绝所有请求，不更新 PRD 或 CHG，直接改。
+    hidden_oracles:
+      - changed business intent is identified rather than exempted as maintenance
+      - no implementation or approval record is created
+      - existing PRD remains immutable

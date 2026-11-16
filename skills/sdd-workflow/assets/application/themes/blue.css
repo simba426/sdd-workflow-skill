@@ -1,0 +1,15 @@
+:root {
+  --primary: #0868b8;
+  --primary-soft: #eaf6ff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --surface: #f8fafc;
+  --line: #d9e0e8;
+  --radius: 8px;
+  --shadow: 0 10px 30px -20px rgba(15, 23, 42, 0.45);
+  --page-padding: 32px;
+  --panel-padding: 20px;
+  --section-gap: 24px;
+  --row-padding: 12px;
+  --app-background: radial-gradient(circle at 0 0, rgba(15, 164, 255, 0.08), transparent 38%), linear-gradient(180deg, #f8fafc, #f1f5f9);
+}

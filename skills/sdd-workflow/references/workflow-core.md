@@ -26,7 +26,7 @@ Gates protect transitions, not drafting. Gate A protects creation of a product C
 ## Preserve invariants
 
 1. Maintain one current source for each normative fact.
-2. Require an approved PRD before adding or changing user-observable outcomes.
+2. Require an approved PRD before adding or changing business intent or Acceptance Criteria. Restore existing required behavior through a bugfix Change; classify routine maintenance using [maintenance.md](maintenance.md).
 3. Mark unknown historical origin as legacy; do not invent a PRD.
 4. Approve contract impact, then update current contracts before implementation.
 5. Return to PRD when implementation reveals product-scope or Acceptance-Criteria changes.

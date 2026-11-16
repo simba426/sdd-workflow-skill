@@ -1,6 +1,6 @@
 ---
 name: sdd-workflow
-description: Run traceable spec-driven delivery from Greenfield initialization or legacy-spec migration through PRD discovery and approval, OpenSpec Change planning, contract-first implementation, verification, and archive. Use when Codex needs to initialize or migrate SDD artifacts; create, resume, review, or approve a PRD; create or continue an OpenSpec Change; implement a feature, behavior change, bugfix, refactor, tooling, or normative documentation change under SDD; or inspect workflow status, traceability, and drift.
+description: Run traceable spec-driven delivery from project initialization through PRD, OpenSpec Change, implementation, verification, and archive. Use for SDD setup or migration, optional Vue/FastAPI application scaffolding, business changes, defect delivery, major engineering changes, and workflow audits. Route routine code maintenance directly without PRD or Change when project policy permits.
 ---
 
 # SDD Workflow
@@ -9,8 +9,10 @@ Treat persisted artifacts as workflow state. Use Plan Mode only for temporary re
 
 ## Run the fixed loop
 
-1. Discover `.sdd/config.yaml` from an explicit path, `SDD_CONFIG`, or the nearest ancestor.
-2. Classify the request before writing: `BOOTSTRAP`, `MIGRATION`, `PRD`, `CHANGE`, `APPLY`, `VERIFY_ARCHIVE`, `STATUS_AUDIT`, `READ_ONLY`, or unrelated.
+`MAINTENANCE` and `APPLICATION_BOOTSTRAP` finish using their branch reference's completion criterion. They do not enter the formal ID, status, Gate or artifact steps below. The remaining steps govern SDD lifecycle work.
+
+1. Classify intent before resolving formal objects: `MAINTENANCE`, `APPLICATION_BOOTSTRAP`, `BOOTSTRAP`, `MIGRATION`, `PRD`, `CHANGE`, `APPLY`, `VERIFY_ARCHIVE`, `STATUS_AUDIT`, `READ_ONLY`, or unrelated. For maintenance read [maintenance.md](references/maintenance.md), check policy, then perform authorized code work without creating workflow artifacts. For application scaffolding read [application-bootstrap.md](references/application-bootstrap.md).
+2. For SDD lifecycle routes discover `.sdd/config.yaml` from an explicit path, `SDD_CONFIG`, or the nearest ancestor.
 3. Resolve an explicit PRD/CHG ID. Without one, scan active objects and select only when exactly one relevant candidate exists.
 4. Run `python <skill-dir>/scripts/sdd.py --root <repo> status [--subject <ID>]` and inspect relevant persisted artifacts.
 5. For Change routes, inspect OpenSpec version, schema, active/archive uniqueness, and JSON status.
@@ -26,6 +28,8 @@ Completion criterion: a fresh agent can derive the same state and next action fr
 
 | Route | Condition | Read |
 |---|---|---|
+| `MAINTENANCE` | Routine code work preserving business intent, behavior and stable contracts | [maintenance.md](references/maintenance.md) |
+| `APPLICATION_BOOTSTRAP` | User requests a new application skeleton or theme previews | [application-bootstrap.md](references/application-bootstrap.md) |
 | `BOOTSTRAP` | No config and the user requests initialization | [bootstrap-migration.md](references/bootstrap-migration.md) |
 | `MIGRATION` | Existing specs cannot safely map to the protocol | [bootstrap-migration.md](references/bootstrap-migration.md) |
 | `PRD` | New or changed product intent; PRD review, recovery, or approval | [prd-workshop.md](references/prd-workshop.md) |

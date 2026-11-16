@@ -17,6 +17,6 @@ Inspect Git state and preserve unrelated user changes. Stop when target files ov
 
 Group only adjacent Tasks sharing one verification closure. Keep the final integrated verification for the verification route.
 
-Stop and return to PRD when the work changes user outcomes or ACs. Stop and revise Contract Impact plus repeat Gate B when an undeclared current-contract impact appears. Do not use an internal/Plan Mode checklist as a replacement for `tasks.md`.
+Stop and return to PRD when the work changes business intent or ACs. Restoring already required behavior does not itself require a new PRD. Stop and revise Contract Impact plus repeat Gate B when an undeclared current-contract impact appears. Do not use an internal/Plan Mode checklist as a replacement for `tasks.md`.
 
 Completion criterion: the completed group has reviewed current-contract changes, matching implementation/tests, recorded verification, and no silent scope expansion.

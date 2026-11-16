@@ -2,6 +2,8 @@
 
 面向 Codex 的通用 Spec-driven Development（SDD）工作流 Skill。它用可持久化的 PRD、稳定契约、OpenSpec Change 和验证证据代替不可追溯的临时计划，让新需求、功能迭代、Bugfix 与工程变更都能从产品意图追溯到最终交付。
 
+日常代码维护在项目策略允许时直接修改和验证，不生成 PRD/CHG。新项目还可以选择 Vue/FastAPI 应用模板与三种 UI 主题；已有项目仅初始化 SDD 时保持既有代码和技术栈。
+
 核心追溯链：
 
 ```text
@@ -173,6 +175,19 @@ $project = (Get-Location).Path
 ```
 
 ## 初始化新项目
+
+### 可选：生成应用骨架
+
+明确请求应用模板时，Skill 依次确认技术栈、基础能力和 UI 风格，展示最终配置后生成。已明确的选择与授权直接沿用。默认组合为 Vue 3、TypeScript、Vite、Element Plus、Router、Pinia、Axios，以及 FastAPI、Pydantic Settings、Uvicorn。数据库、认证、国际化和云 SDK 不包含在第一版模板中。
+
+基础能力包括标准响应与业务码、异常处理、请求封装、分页、列表布局、提示与确认、环境配置、健康检查及请求关联日志。内置主题为清爽蓝色、紧凑中性和宽松简洁；样式自包含，保留 Element Plus，普通应用只含所选主题。
+
+```powershell
+python skills/sdd-workflow/scripts/scaffold.py --output <new-app-directory> --name starter-app --theme blue
+python skills/sdd-workflow/scripts/scaffold.py --output <separate-preview-directory> --name theme-preview --preview
+```
+
+应用目标必须不存在或为空。生成器不会创建 `.sdd`；需要 SDD 时再通过下述初始化流程生成。主题预览使用同一示例列表，验证方法见生成的 README。生成应用要求 Python 3.11+、Node.js 22.12+。
 
 ### 1. 准备参数
 
@@ -473,8 +488,13 @@ Skill 归档完整 Change，随后确认：
 | 新功能 / Enhancement | 必须引用已批准 PRD |
 | 已批准范围内的迭代 | 引用原 PRD，并证明 AC 未改变 |
 | Bugfix | 引用预期行为对应的 PRD/AC，或既有 legacy Rule |
-| Refactor / Tooling / CI / 非规范文档 | 在允许的项目策略下记录具体 `no_prd_reason` |
-| 改变用户可观察结果 | 返回 PRD workshop，不能用 Bugfix 或 Tooling 绕过 Gate A |
+| 日常格式、命名、局部重构、补日志、落实既有编码规范 | 不改变行为/契约且策略允许时直接修改与验证，免 PRD/CHG |
+| 架构、数据库迁移、部署拓扑、关键技术替换 | 创建 CHG，记录具体 `no_prd_reason`，免 PRD |
+| 改变业务意图或验收标准 | 返回 PRD workshop；恢复既有要求的缺陷引用原来源 |
+
+新项目默认启用 `workflow.maintenance_exemption`。已有配置的显式禁用保持有效；`include` 为空表示所有合规实现文件，`exclude` 优先，稳定契约和流程制品始终不豁免。路径策略可用 `sdd.py maintenance-check --path <file>` 检查，语义判断仍由 Agent 根据源码和契约完成。
+
+CHG 的 Design 必须展示新增、升级或替换的库、SDK、开发工具和外部服务，包括名称/版本、用途/必要性、配置/运行/部署影响及验证；没有变化明确写无，即使无需完整设计也保留清单。评审摘要同步展示关键新增项。
 
 示例：
 
@@ -573,6 +593,7 @@ python -m venv .venv
 
 ```powershell
 .\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/sdd.py tests/sdd_workflow
+.\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/scaffold.py skills/sdd-workflow/assets/application/template/backend
 .\.venv\Scripts\python.exe -m pytest tests/sdd_workflow -q
 ```
 
@@ -583,6 +604,7 @@ python -m venv .venv
 - Brownfield inventory、迁移计划和源哈希漂移；
 - PRD Gate、Rule owner、重复 ID 和 trace；
 - 隔离 `CODEX_HOME` 安装后的真实初始化；
-- 11 个 blind Forward Test case 及隐藏 scorecard。
+- 18 个 blind Forward Test case 及隐藏 scorecard；新增维护策略、重大工程变更、既有缺陷修复、工具披露、可选应用和伪装业务变更。
+- 应用生成目标保护、主题选择、生成后端的真实异常/响应/关联日志行为；生成前端的请求失败处理通过其独立测试验证。
 
 Forward Test 运行产物保存在 `tests/sdd_workflow/results/`，不提交到 Git。

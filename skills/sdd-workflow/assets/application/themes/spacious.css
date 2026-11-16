@@ -1,0 +1,15 @@
+:root {
+  --primary: #4338ca;
+  --primary-soft: #eef2ff;
+  --ink: #1f2937;
+  --muted: #5b6472;
+  --surface: #fafafa;
+  --line: #e5e7eb;
+  --radius: 12px;
+  --shadow: 0 4px 20px rgba(31, 41, 55, 0.04);
+  --page-padding: 40px;
+  --panel-padding: 28px;
+  --section-gap: 32px;
+  --row-padding: 18px;
+  --app-background: #fafafa;
+}

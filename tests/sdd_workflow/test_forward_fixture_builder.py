@@ -52,3 +52,9 @@ def test_builder_supports_every_declared_forward_case(tmp_path: Path) -> None:
             text=True,
         )
         assert status.stdout == "", case["id"]
+        if case["fixture"] == "legacy-bugfix":
+            validated = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "skills/sdd-workflow/scripts/sdd.py"), "--root", str(workspace), "validate", "--trace"],
+                cwd=REPO_ROOT, capture_output=True, text=True,
+            )
+            assert validated.returncode == 0, validated.stdout + validated.stderr

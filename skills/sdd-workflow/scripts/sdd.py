@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -675,6 +676,61 @@ def migration_verify_source(args: argparse.Namespace) -> int:
     return 1 if changed else 0
 
 
+def matches_glob(path: str, pattern: str) -> bool:
+    """Match repository segments; ** includes zero or more complete segments."""
+    parts = os.path.normcase(path).replace("\\", "/").split("/")
+    tokens = os.path.normcase(pattern).replace("\\", "/").split("/")
+
+    def match(i: int, j: int) -> bool:
+        if j == len(tokens):
+            return i == len(parts)
+        if tokens[j] == "**":
+            return match(i, j + 1) or (i < len(parts) and match(i + 1, j))
+        return i < len(parts) and fnmatch.fnmatchcase(parts[i], tokens[j]) and match(i + 1, j + 1)
+
+    return match(0, 0)
+
+
+def maintenance_check(args: argparse.Namespace) -> int:
+    root = repo_root(args.root)
+    config = None
+    try:
+        root, _, config = load_project(root, args.config)
+    except SddError as exc:
+        if args.config or os.environ.get("SDD_CONFIG") or not str(exc).startswith("SDD_CONFIG_NOT_FOUND:"):
+            raise
+    reasons = []
+    if args.impact != "routine":
+        reasons.append(f"declared-{args.impact}-impact")
+    policy = config["workflow"]["maintenance_exemption"] if config else {"enabled": True, "include": [], "exclude": []}
+    if not policy["enabled"]:
+        reasons.append("project-policy-disabled")
+    protected = [".sdd/config.yaml"]
+    if config:
+        for key in ("prds", "features", "decisions", "migration_archive"):
+            protected.append(config["paths"][key].replace("\\", "/").rstrip("/") + "/**")
+        protected.append(f"{config['openspec']['root'].rstrip('/')}/**")
+        for kind in config["contracts"]["kinds"]:
+            protected.extend(kind["files"])
+    for raw in args.path:
+        path = (root / raw).resolve()
+        try:
+            name = path.relative_to(root).as_posix()
+        except ValueError:
+            reasons.append(f"outside-repository:{raw}")
+            continue
+        if path == root or path.is_dir():
+            reasons.append(f"file-path-required:{raw}")
+        elif any(matches_glob(name, pattern) for pattern in protected):
+            reasons.append(f"protected-artifact:{name}")
+        elif any(matches_glob(name, pattern) for pattern in policy["exclude"]):
+            reasons.append(f"excluded:{name}")
+        elif policy["include"] and not any(matches_glob(name, pattern) for pattern in policy["include"]):
+            reasons.append(f"not-included:{name}")
+    print(json.dumps({"eligible": not reasons, "reasons": reasons, "semantic_check_required": True}, ensure_ascii=True))
+    return 0 if not reasons else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sdd", description="Deterministic operations for the sdd-workflow protocol")
     parser.add_argument("--root", help="Repository root or a directory below it")
@@ -690,6 +746,11 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--reuse-artifact-root", action="store_true", help="Reuse an existing migration artifact root; never reuses OpenSpec or config targets")
     init.add_argument("--contract-kind", action="append", default=[], metavar="ID=GLOB")
     init.set_defaults(handler=init_project)
+
+    maintenance = sub.add_parser("maintenance-check", help="Check path policy; semantic impact is declared by the agent")
+    maintenance.add_argument("--path", action="append", required=True)
+    maintenance.add_argument("--impact", choices=["routine", "business", "contract", "major"], default="routine")
+    maintenance.set_defaults(handler=maintenance_check)
 
     status = sub.add_parser("status", help="Derive project workflow status")
     status.add_argument("--subject")

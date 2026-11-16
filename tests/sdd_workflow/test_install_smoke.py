@@ -19,6 +19,7 @@ def test_installed_skill_initializes_openspec_dag(tmp_path: Path) -> None:
     openspec = shutil.which("openspec")
     assert openspec is not None
     installed = tmp_path / "codex-home" / "skills" / "sdd-workflow"
+    assert not installed.exists()
     shutil.copytree(SOURCE_SKILL, installed)
     consumer = tmp_path / "consumer"
     consumer.mkdir()
@@ -66,3 +67,9 @@ def test_installed_skill_initializes_openspec_dag(tmp_path: Path) -> None:
     assert "skip_specs: true" in metadata.read_text(encoding="utf-8")
     specs = consumer / "openspec" / "specs"
     assert not specs.exists() or not any(specs.rglob("*"))
+
+    scaffold = run([sys.executable, str(installed / "scripts/scaffold.py"), "--output", str(tmp_path / "application")], REPO_ROOT)
+    assert scaffold.returncode == 0, scaffold.stderr
+    assert (tmp_path / "application/frontend/src/theme.css").is_file()
+    assert run([sys.executable, str(installed / "scripts/sdd.py"), "--help"], REPO_ROOT).returncode == 0
+    assert run([sys.executable, str(installed / "scripts/scaffold.py"), "--help"], REPO_ROOT).returncode == 0
