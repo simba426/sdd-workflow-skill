@@ -20,7 +20,7 @@ Treat persisted artifacts as workflow state. Use Plan Mode only for temporary re
 7. Compute the next allowed action and every blocker. Preserve human Gate ownership.
 8. Perform one coherent reviewable step: a complete PRD draft, the requested ready planning artifacts, or one adjacent Task group.
 9. Persist user-provided and repository-supported conclusions, label assumptions and Open Questions, then run the relevant deterministic checks.
-10. Report Subject, State, Completed, Gate, Verification, Blockers, and Next.
+10. Before requesting a human Gate decision, generate the temporary review document described in [gate-review.md](references/gate-review.md). Report its link plus Subject, State, Completed, Gate, Verification, Blockers, and Next.
 
 Completion criterion: a fresh agent can derive the same state and next action from repository artifacts alone.
 

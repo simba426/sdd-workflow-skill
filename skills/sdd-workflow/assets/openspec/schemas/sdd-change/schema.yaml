@@ -22,6 +22,8 @@ artifacts:
       Connect sources and Acceptance Criteria to affected Feature Rules and planned
       evidence. Account for Feature, Decision, migration, release, and every
       configured specialized-contract kind. Explain each non-obvious none result.
+      Persist precise proposed contract changes for review in this artifact;
+      reference current definitions and Design rationale without duplicating them.
       Keep Gate B approval in this artifact and runtime results in evidence.md. Use
       the Proposal, approved PRD, configuration, and repository facts before asking.
     requires:

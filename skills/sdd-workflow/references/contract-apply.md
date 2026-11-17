@@ -4,6 +4,8 @@
 
 Enter only when the Change is Ready/Applying, Gate B is approved, configured Gate C is satisfied, design decisions are complete or explicitly unnecessary, every Task has Verify, and no open question can change product scope or ACs.
 
+Check reviewed scope against current sources using [gate-review.md](gate-review.md); prepare the affected review when required authorization is pending or materially changed.
+
 Inspect Git state and preserve unrelated user changes. Stop when target files overlap unconfirmed edits.
 
 ## Apply one adjacent group

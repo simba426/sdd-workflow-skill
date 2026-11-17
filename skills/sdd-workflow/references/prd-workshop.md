@@ -12,7 +12,7 @@ Capture problem, users, goals, scope, non-goals, compatibility, permissions, dat
 
 When the user authorizes PRD creation or revision, synthesize and persist the complete reviewable draft in the same interaction once the supplied intent and repository facts are sufficient. Do not require section-by-section confirmation or extra dialogue turns. Record non-blocking uncertainty as explicit assumptions or Open Questions; ask before writing only when a missing decision prevents a coherent draft.
 
-After writing, give a compact review overview covering scope, Requirements/ACs, assumptions, blocking Open Questions, and Gate A state. Move to `in-review` when every Gate A check is decidable and no blocking Open Question remains. Human review may revise the draft before explicit approval.
+Move to `in-review` when every Gate A check is decidable and no blocking Open Question remains. Prepare the Gate A decision using [gate-review.md](gate-review.md). Human review may revise the draft before explicit approval.
 
 ## Approve or revise
 

@@ -1,6 +1,6 @@
 ---
 protocol: sdd/v1
-kind: change-contract-impact
+kind: contract-impact
 change_id: CHG-<id>
 status: draft
 review:
@@ -32,6 +32,10 @@ extensions: {}
 | decision | add/modify/supersede/none | `<path>` | `<decision>` | <reason> |
 | migration | add/modify/none | `<path>` | `<migration>` | <reason> |
 | release | add/modify/none | `<path>` | `<audience/version>` | <reason> |
+
+## Proposed Contract Changes
+
+<写出本次拟议的精确契约变化，供 Gate B 审阅；设计取舍引用 Design。按适用范围包含表用途和变更 DDL、核心接口定义、核心规则/状态及跨模块交互。未变更细节引用现有契约，不复制；不适用时简述原因。批准后由 Tasks 更新对应稳定契约。>
 
 ## Compatibility, Migration, and Rollback Impact
 

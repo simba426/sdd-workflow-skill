@@ -79,7 +79,7 @@ OpenSpec Change 使用固定的五制品 DAG：
 proposal → contract-impact → design → tasks → evidence
 ```
 
-一次请求可以按依赖顺序连续生成 `proposal` 到 `tasks`，并以概览辅助集中 review；也可以显式限定只处理一个 artifact。Gate B/C 仍在实施前生效。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责必要的需求澄清、语义分类、契约判断以及与用户完成 Gate。
+一次请求可以按依赖顺序连续生成 `proposal` 到 `tasks`，并生成临时 Gate 审阅稿辅助集中 review；也可以显式限定只处理一个 artifact。Gate B/C 仍在实施前生效。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责必要的需求澄清、语义分类、契约判断以及与用户完成 Gate。
 
 ## 环境要求
 
@@ -371,7 +371,7 @@ Skill 先检查需求描述与仓库事实是否足够覆盖：
 - Requirements、Acceptance Criteria 与关键测试场景；
 - 发布、迁移、监控和 Open Questions。
 
-对话没有最低轮次。信息足够时，Skill 在当前交互直接生成完整草稿并给出范围、REQ/AC、假设、Open Questions 和 Gate A 状态概览；只有缺失决定会实质改变范围、行为、AC 或风险接受时才集中提问。产品内容完整时，PRD 进入 `in-review`。
+对话没有最低轮次。信息足够时，Skill 在当前交互直接生成完整草稿和 Gate A 审阅稿；只有缺失决定会实质改变范围、行为、AC 或风险接受时才集中提问。产品内容完整时，PRD 进入 `in-review`。
 
 ### 2. Gate A：批准产品意图
 
@@ -390,7 +390,20 @@ Skill 记录批准人、带时区时间、对话来源和说明。批准后的�
 CHG 编号为 CHG-1001，标题为“批量导出交付”，范围仅包含 AC-01 和 AC-02，风险为 medium。生成 proposal、contract-impact、design 和 tasks 供我集中评审。
 ```
 
-`proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。默认情况下，Skill 会继续按依赖顺序生成到 `tasks.md`，逐个严格校验后给出一个可读概览；如果只想处理 Proposal，可以在指令中明确限定。
+`proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。默认情况下，Skill 会继续按依赖顺序生成到 `tasks.md`，逐个严格校验后提供 Gate 审阅稿；如果只想处理 Proposal，可以在指令中明确限定。
+
+审批前的审阅稿是从完整源文档生成的临时视图，保存在配置的 `paths.cache` 下 `gate-reviews/<subject-id>/gate-<letter>.md`，由回复提供链接。正文以一到两屏、约 500～1000 中文字为目标；精确技术定义放在附录，重要风险必须保留。原文保持完整、可读，每个事实由一个对象拥有，其他文档引用。
+
+| Gate | 人工 review 重点 |
+|---|---|
+| A | 产品范围、核心场景与规则、可观察验收结果、待决定的产品取舍 |
+| B | 表用途和完整变更 DDL、核心接口及权限/结果、核心逻辑和跨模块交互、兼容/迁移影响 |
+| C | 交付方案、新增/升级/替换依赖及精确版本、用途和必要性、配置/部署影响、回滚与验证 |
+| D | 交付结果、关键 AC/Rule Evidence、验证限制和风险、交付引用与归档范围 |
+
+DDL 在 Gate B 附录中完整展示，正文解释用途和关键约束/索引。新依赖若影响契约，在 B 提前说明影响；即使策略不要求 C，也必须在规划审阅中披露依赖变化。
+
+审阅稿记录源路径、章节/ID、生成时间和 SHA-256。修改意见先回写源文档再重生成；审批相关内容变化时重新审阅受影响的 Gate。审批元数据变化或缓存删除不会单独导致重新审批。审批仍记录在原有 Gate owner，审阅版本信息写入既有 `note`。明确批准当前对象时不额外要求预先存在审阅稿或再次确认。详细规则见 [`gate-review.md`](skills/sdd-workflow/references/gate-review.md)。
 
 ### 4. 契约影响与 Gate B
 
@@ -604,7 +617,7 @@ python -m venv .venv
 - Brownfield inventory、迁移计划和源哈希漂移；
 - PRD Gate、Rule owner、重复 ID 和 trace；
 - 隔离 `CODEX_HOME` 安装后的真实初始化；
-- 18 个 blind Forward Test case 及隐藏 scorecard；新增维护策略、重大工程变更、既有缺陷修复、工具披露、可选应用和伪装业务变更。
+- 22 个 blind Forward Test case 及隐藏 scorecard；覆盖维护策略、重大工程变更、既有缺陷修复、工具披露、可选应用、伪装业务变更，以及技术 Gate 审阅、过期审阅稿、可选 C 和无缓存审批恢复。
 - 应用生成目标保护、主题选择、生成后端的真实异常/响应/关联日志行为；生成前端的请求失败处理通过其独立测试验证。
 
 Forward Test 运行产物保存在 `tests/sdd_workflow/results/`，不提交到 Git。

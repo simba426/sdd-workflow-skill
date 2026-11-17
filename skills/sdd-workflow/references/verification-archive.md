@@ -15,7 +15,7 @@ python <skill-dir>/scripts/sdd.py --root <repo> validate --trace
 python <skill-dir>/scripts/sdd.py --root <repo> trace <CHG-ID>
 ```
 
-If configured, require explicit archive approval naming the complete Change ID. Fetch current OpenSpec archive instructions immediately before archiving. Archive the full Change without spec sync, then verify the active copy is gone, the archive copy is unique, and stable contracts remain outside `openspec/specs/`.
+If configured, prepare a Gate D review using [gate-review.md](gate-review.md) and require explicit archive approval naming the complete Change ID. Fetch current OpenSpec archive instructions immediately before archiving. Archive the full Change without spec sync, then verify the active copy is gone, the archive copy is unique, and stable contracts remain outside `openspec/specs/`.
 
 ## Audit without mutation
 

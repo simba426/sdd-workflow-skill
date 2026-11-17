@@ -10,6 +10,8 @@
 
 Use stable references across owners. Keep approved PRD normative content immutable; create a successor PRD when product intent or Acceptance Criteria change.
 
+Keep source documents complete, concise, and human-readable: state each fact once in its owner, reference it elsewhere, and remove unused optional template sections. Human approval uses a derived decision-focused review; source documents remain available for inspection.
+
 ## Enforce lifecycle gates
 
 | Gate | Required result | Record owner |
@@ -22,6 +24,8 @@ Use stable references across owners. Keep approved PRD normative content immutab
 An agent may draft and check each Gate; it never supplies a human decision.
 
 Gates protect transitions, not drafting. Gate A protects creation of a product Change, Gates B and configured C protect contract application and implementation, and Gate D protects archive. Draft Design and Tasks may be prepared while Gate B is pending so reviewers can assess the complete plan before approval.
+
+Use [gate-review.md](gate-review.md) before requesting a human Gate decision and when checking whether a review still matches its sources. Reviews are disposable derived views; approval records remain in the owners above.
 
 ## Preserve invariants
 
