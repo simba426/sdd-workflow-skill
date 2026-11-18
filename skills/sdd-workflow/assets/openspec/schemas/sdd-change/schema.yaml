@@ -24,7 +24,7 @@ artifacts:
       configured specialized-contract kind. Explain each non-obvious none result.
       Persist precise proposed contract changes for review in this artifact;
       reference current definitions and Design rationale without duplicating them.
-      Keep Gate B approval in this artifact and runtime results in evidence.md. Use
+      Keep the combined Gate B contract/Design/Tasks approval in this artifact and runtime results in evidence.md. Use
       the Proposal, approved PRD, configuration, and repository facts before asking.
     requires:
       - proposal
@@ -51,8 +51,8 @@ artifacts:
     template: tasks.md
     instruction: |
       Order stable-contract work before implementation and derived artifacts. Give
-      every checkbox an inline Verify condition. Keep Gate C authorization in this
-      artifact. Derive the plan from prior artifacts and repository facts. Archive
+      every checkbox an inline Verify condition. Gate B in contract-impact.md approves
+      this plan with the contracts and Design; create no separate implementation Gate. Archive
       is a workflow action, not a tracked task.
     requires:
       - design
@@ -64,7 +64,9 @@ artifacts:
     instruction: |
       Add stable EV entries for critical Acceptance Criteria and Feature Rules.
       Record command or manual steps, environment, timestamp, result, and evidence
-      reference. Keep Gate D review, blocker acceptance, and delivery references here.
+      reference. Keep Gate C archive review and delivery references here. Preserve local
+      failed/blocked results; record separate online manual EVs and explicit human
+      acceptance in archive_review.accepted_exceptions before substituting local checks.
     requires:
       - tasks
 
@@ -73,7 +75,7 @@ apply:
     - tasks
   tracks: tasks.md
   instruction: |
-    Confirm Gate B and configured Gate C before applying. Update reviewed current
+    Confirm the combined Gate B covers contracts, Design and Tasks before applying. Update reviewed current
     contracts before implementation, execute one adjacent task group at a time, and
     record results in evidence.md. Stop on product-scope drift or undeclared contract
     impact. Never run spec sync or write stable contracts below openspec/specs/.

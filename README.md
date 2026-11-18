@@ -39,7 +39,7 @@ OpenSpec Change：Proposal → Contract Impact → Design → Tasks → Evidence
 - **稳定追溯**：以稳定 ID 连接 PRD、Requirement、Acceptance Criteria、Feature Rule、专项契约、Change 与 Evidence。
 - **契约优先**：先批准契约影响并更新当前态契约，再修改实现与测试。
 - **可恢复执行**：工作流状态来自仓库 artifact，不依赖原始对话或 Plan Mode。
-- **受控决策**：Gate A–D 保留给人类；Agent 可以起草、检查和报告，但不能替用户批准。
+- **受控决策**：三个审批点为 A 产品、B 交付规划、C 验证与归档；Agent 可以起草、检查和报告，但不能替用户批准。
 - **单一真源**：OpenSpec 只保存交付过程，稳定契约保存在项目配置声明的位置；禁止向 `openspec/specs/` 同步第二份当前契约。
 - **Brownfield 安全迁移**：先扫描、哈希、分类和生成候选树，源文件变化或语义未确认时阻止切换。
 
@@ -55,7 +55,7 @@ Skill 将职责分成五类 artifact：
 | OpenSpec Change | Proposal、契约影响、设计、任务、Evidence、交付引用 | 第二份当前态业务契约 |
 | Git / Archive | 历史与已完成交付 | 当前行为说明 |
 
-完整生命周期由四个 Gate 约束：
+完整生命周期由三个 Gate 约束：
 
 ```mermaid
 flowchart LR
@@ -64,13 +64,11 @@ flowchart LR
     P --> C[Contract Impact]
     C --> D[Design]
     D --> T[Tasks]
-    C --> GB{Gate B\n契约批准}
-    T --> GC{Gate C\n实施授权}
+    T --> GB{Gate B\n契约与实施计划一起批准}
     GB --> I[契约优先实施]
-    GC --> I[契约优先实施]
     I --> E[Evidence]
-    E --> GD{Gate D\n验证与归档批准}
-    GD --> R[Archive]
+    E --> GC{Gate C\n验证与归档批准}
+    GC --> R[Archive]
 ```
 
 OpenSpec Change 使用固定的五制品 DAG：
@@ -79,7 +77,7 @@ OpenSpec Change 使用固定的五制品 DAG：
 proposal → contract-impact → design → tasks → evidence
 ```
 
-一次请求可以按依赖顺序连续生成 `proposal` 到 `tasks`，并生成临时 Gate 审阅稿辅助集中 review；也可以显式限定只处理一个 artifact。Gate B/C 仍在实施前生效。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责必要的需求澄清、语义分类、契约判断以及与用户完成 Gate。
+一次请求可以按依赖顺序连续生成 `proposal` 到 `tasks`，然后用一份 Gate B 审阅稿、一次批准覆盖契约变化、Design 和 Tasks；也可以显式限定只处理一个 artifact。确定性 CLI [`sdd.py`](skills/sdd-workflow/scripts/sdd.py) 负责初始化、状态、校验、追溯和迁移哈希；Agent 负责必要的需求澄清、语义分类、契约判断以及与用户完成 Gate。
 
 ## 环境要求
 
@@ -164,7 +162,7 @@ cp -R skills/sdd-workflow "$target"
 使用 $sdd-workflow 审计当前追溯关系和契约漂移。
 ```
 
-Skill 会报告：`Subject`、`State`、`Completed`、`Gate`、`Verification`、`Blockers` 和 `Next`。
+状态与审计请求会报告 `Subject`、`State`、`Completed`、`Gate`、`Verification`、`Blockers` 和 `Next`；人工审批使用下面的三部分阅读稿。
 
 后续 CLI 示例默认在目标项目根目录执行，并使用以下 PowerShell 变量：
 
@@ -239,22 +237,25 @@ python $sdd --root $project init `
 ├── contracts/features/
 ├── decisions/
 ├── migrations/archive/
-└── templates/
-
-openspec/
-├── config.yaml
-├── changes/archive/
-└── schemas/sdd-change/
+├── templates/
+├── .cache/                     # 审批稿需保存为文件时使用 gate-reviews/
+└── openspec/
+    ├── config.yaml
+    ├── changes/archive/
+    └── schemas/sdd-change/
 ```
 
 专项契约路径由 `.sdd/config.yaml` 中的 `contracts.kinds` 声明，不要求都位于 `.sdd/`。
+
+新项目默认 `openspec.root: .sdd/openspec`。OpenSpec CLI 从其父目录发现 `openspec/`，因此下面的 OpenSpec 命令在 `$project/.sdd` 执行；SDD CLI 仍以项目根为准。已有项目保持配置的原位置，不自动搬迁或新建第二棵 Change 树。
 
 验证：
 
 ```powershell
 python $sdd --root $project status
 python $sdd --root $project validate --trace
-openspec schema validate sdd-change
+Push-Location (Join-Path $project ".sdd")
+try { openspec schema validate sdd-change } finally { Pop-Location }
 ```
 
 Greenfield 初始化完成的判断标准：
@@ -262,7 +263,7 @@ Greenfield 初始化完成的判断标准：
 - `.sdd/config.yaml` 可以加载；
 - OpenSpec 精确版本匹配；
 - `sdd-change` schema 有效并包含五制品 DAG；
-- `openspec/specs/` 不存在或为空；
+- `.sdd/openspec/specs/` 不存在或为空；
 - `validate --trace` 没有错误 finding。
 
 ## 接入已有项目
@@ -392,20 +393,21 @@ CHG 编号为 CHG-1001，标题为“批量导出交付”，范围仅包含 AC-
 
 `proposal.md` 记录交付来源、范围、Non-goals、结果、风险和外部引用，但不复制 PRD 的产品背景。默认情况下，Skill 会继续按依赖顺序生成到 `tasks.md`，逐个严格校验后提供 Gate 审阅稿；如果只想处理 Proposal，可以在指令中明确限定。
 
-审批前的审阅稿是从完整源文档生成的临时视图，保存在配置的 `paths.cache` 下 `gate-reviews/<subject-id>/gate-<letter>.md`，由回复提供链接。正文以一到两屏、约 500～1000 中文字为目标；精确技术定义放在附录，重要风险必须保留。原文保持完整、可读，每个事实由一个对象拥有，其他文档引用。
+审批前的审阅稿由完整源文档生成，篇幅适合一条回复阅读时直接在对话中展示，不另建 Markdown 文件。仅当大量定义、表格或流程使对话难以阅读，或用户要求保存时，写入配置的 `paths.cache` 下 `gate-reviews/<subject-id>/gate-<letter>.md` 并提供链接。
+
+阅读稿只含三部分：**1. 本次批准范围；2. 核心行为与变化；3. 方案、影响与问题**。第一部分简述批准对象与允许推进的动作，主要篇幅用于第二、第三部分，连贯说明场景、整体流程、步骤衔接、方案取舍以及边界和失败问题。技术定义并入第三部分结合解释展示。以易读和正常信息量为准，不用固定字数或屏数压缩内容；阅读稿不展示审批指令教学、源文件版本表、SHA-256 或独立附录。
 
 | Gate | 人工 review 重点 |
 |---|---|
 | A | 产品范围、核心场景与规则、可观察验收结果、待决定的产品取舍 |
-| B | 表用途和完整变更 DDL、核心接口及权限/结果、核心逻辑和跨模块交互、兼容/迁移影响 |
-| C | 交付方案、新增/升级/替换依赖及精确版本、用途和必要性、配置/部署影响、回滚与验证 |
-| D | 交付结果、关键 AC/Rule Evidence、验证限制和风险、交付引用与归档范围 |
+| B | 契约变化、表/接口/逻辑和兼容影响，以及 Design、依赖精确版本、Tasks、部署、回滚和验证，一次审批 |
+| C | 交付结果、关键 AC/Rule Evidence、本地验证缺口与线上人工验收、用户接受的例外、交付引用与归档范围 |
 
-DDL 在 Gate B 附录中完整展示，正文解释用途和关键约束/索引。新依赖若影响契约，在 B 提前说明影响；即使策略不要求 C，也必须在规划审阅中披露依赖变化。
+受影响的完整 DDL 放在 Gate B 第三部分，结合解释表用途和关键约束/索引。依赖变化及实施影响一并披露；无关类别不列空白占位。
 
-审阅稿记录源路径、章节/ID、生成时间和 SHA-256。修改意见先回写源文档再重生成；审批相关内容变化时重新审阅受影响的 Gate。审批元数据变化或缓存删除不会单独导致重新审批。审批仍记录在原有 Gate owner，审阅版本信息写入既有 `note`。明确批准当前对象时不额外要求预先存在审阅稿或再次确认。详细规则见 [`gate-review.md`](skills/sdd-workflow/references/gate-review.md)。
+展示前将源路径、章节/ID、展示时间、inline/文件标识和 SHA-256 写入 Gate owner 既有 `note`，供 Agent 检查审批对应版本，不放进阅读稿。修改意见先回写源文档再重新展示；审批内容变化时重新审阅受影响的 Gate。元数据变化或缓存删除不会单独导致重审。明确批准当前对象时不额外要求文件或再次确认。详细规则见 [`gate-review.md`](skills/sdd-workflow/references/gate-review.md)。
 
-### 4. 契约影响与 Gate B
+### 4. 契约影响
 
 ```text
 继续 CHG-1001，只修订契约影响。
@@ -419,13 +421,7 @@ DDL 在 Gate B 附录中完整展示，正文解释用途和关键约束/索引�
 - 兼容、迁移、灰度、回滚和所有权影响；
 - `none` 影响的具体原因。
 
-Review 后明确批准：
-
-```text
-批准 CHG-1001 的契约影响（Gate B）
-```
-
-### 5. Design、Tasks 与 Gate C
+### 5. Design、Tasks 与统一 Gate B
 
 ```text
 继续 CHG-1001，只修订 design。
@@ -439,11 +435,13 @@ Design 和 Tasks 通常已随 Change 规划一起生成，上述指令用于定�
 3. 单向派生产物；
 4. 集成验证与 Evidence。
 
-每个 checkbox 都必须包含可观察结果和 `Verify` 条件。是否需要人工 Gate C 由 `.sdd/config.yaml` 的 `workflow.implementation_authorization` 决定；需要时使用：
+每个 checkbox 都必须包含可观察结果和 `Verify` 条件。规划完整后一次批准契约变化、Design 和 Tasks，批准记录保存在 `contract-impact.md` 的 `review`，指纹覆盖三份文件：
 
 ```text
-批准 CHG-1001 的实施（Gate C）
+批准 CHG-1001 的交付规划（契约变化及实施计划）
 ```
+
+不再单独审批实施授权。旧配置的 `workflow.implementation_authorization` 仅为兼容保留；既有 B/C 授权按原批准范围恢复，旧 Gate D 按 `archive_review` 识别为归档。
 
 ### 6. 契约优先实施
 
@@ -458,7 +456,7 @@ Skill 按相邻 Task group 推进：
 3. 修改实现和就近测试；
 4. 更新单向派生产物；
 5. 执行 Task 的 Verify；
-6. 只有验证通过后才勾选 Task。
+6. Verify 通过或验证任务满足用户明确接受的线上人工替代条件后勾选；未实施的工作不能勾选完成。
 
 如果实现过程中发现新的用户结果或 AC 变化，流程返回 PRD；如果发现未声明的契约影响，更新 Contract Impact 并重新经过 Gate B。
 
@@ -473,18 +471,23 @@ Skill 按相邻 Task group 推进：
 ```powershell
 python $sdd --root $project validate --trace
 python $sdd --root $project trace CHG-1001
-openspec validate --changes --strict
+Push-Location (Join-Path $project ".sdd")
+try { openspec validate --changes --strict } finally { Pop-Location }
 ```
 
 失败和 blocked 结果必须原样记录，不能因为“修复看起来正确”而改成 passed。
 
-### 8. Gate D 与归档
+### 8. Gate C 与归档
 
 当 Tasks、关键 AC/Rule Evidence、项目守卫、OpenSpec strict validation、交付引用和漂移检查全部完成后：
 
 ```text
 批准归档 CHG-1001
 ```
+
+本地测试未执行或未通过时，也可由用户确认线上人工验收并明确接受本地验证例外后归档：保留本地 failed/blocked EV，另建 passed 的线上人工 EV，记录验收人、时间、环境/版本、步骤、观察结果和 AC/Rule 覆盖。在 `archive_review.accepted_exceptions` 中连接本地/线上 EV 并记录原因、负责人，批准人、时间和来源保存在归档决策中。用户明确陈述可以作为人工证据，无须强制截图，也不增加第四个审批点。
+
+例如：`线上已按所列场景人工验收完成，接受 EV-01 的本地验证缺口，批准归档 CHG-1001`。实现必须完成；协议错误、缺失追溯和已知功能漂移仍需解决。
 
 Skill 归档完整 Change，随后确认：
 
@@ -553,12 +556,12 @@ python $sdd --root $project trace PRD-1001
 
 - 缺少正式对象 ID，或存在多个同等候选；
 - ID、frontmatter、路径、引用或生命周期状态冲突；
-- 请求进入受保护的下一阶段，但 Gate A/B 或项目配置要求的 Gate C/D 尚未批准；Gate B 待审批不阻止起草 Design/Tasks；
+- 请求进入受保护的下一阶段，但 Gate A/B 或配置要求的归档 Gate C 尚未批准；Gate B 待审批不阻止起草 Design/Tasks；
 - 产品范围、AC、风险接受或关键 Open Question 未解决；
 - OpenSpec 缺失、版本不匹配、schema 不是 `sdd-change`，或无法排除 spec sync；
 - 初始化目标内已有 OpenSpec 文件；
 - 迁移存在 Unknown、信息损失或源哈希变化；
-- 验证失败，或目标文件与用户未确认的修改重叠；
+- 验证失败且没有明确接受的线上人工替代依据，或目标文件与用户未确认的修改重叠；
 - 需要外部权限、凭据或组织决策。
 
 特别注意：
@@ -617,7 +620,7 @@ python -m venv .venv
 - Brownfield inventory、迁移计划和源哈希漂移；
 - PRD Gate、Rule owner、重复 ID 和 trace；
 - 隔离 `CODEX_HOME` 安装后的真实初始化；
-- 22 个 blind Forward Test case 及隐藏 scorecard；覆盖维护策略、重大工程变更、既有缺陷修复、工具披露、可选应用、伪装业务变更，以及技术 Gate 审阅、过期审阅稿、可选 C 和无缓存审批恢复。
+- 26 个 blind Forward Test case 及隐藏 scorecard；覆盖维护策略、重大工程变更、既有缺陷修复、工具披露、可选应用、伪装业务变更、技术审阅、过期审阅稿、旧审批恢复、统一规划审批、线上人工验收归档和三部分对话审批稿。
 - 应用生成目标保护、主题选择、生成后端的真实异常/响应/关联日志行为；生成前端的请求失败处理通过其独立测试验证。
 
 Forward Test 运行产物保存在 `tests/sdd_workflow/results/`，不提交到 Git。

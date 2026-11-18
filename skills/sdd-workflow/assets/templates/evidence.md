@@ -15,6 +15,7 @@ archive_review:
   at: null
   source: null
   note: null
+  accepted_exceptions: []
 extensions: {}
 ---
 
@@ -49,6 +50,7 @@ extensions: {}
 - **Observed result**: <result>
 - **Actor**: <actor>
 - **Executed at**: <timestamp>
+- **Environment**: <online environment and deployed version for online acceptance>
 - **Result**: pending | passed | failed | blocked
 - **Evidence reference**: <screenshot, recording, log, or none>
 
@@ -57,6 +59,10 @@ extensions: {}
 | Evidence | Blocker or exception | Owner | Unblock / acceptance condition | Decision ref |
 |---|---|---|---|---|
 | <EV-ID> | <description; none 时写“无”> | <owner> | <condition> | <ref> |
+
+允许用户在确认线上人工验收完成后，明确接受未执行或未通过的本地验证并批准 Gate C 归档。本地结果保持 failed/blocked；另建 passed 的线上人工 EV，记录验证人、带时区时间、线上环境/版本、步骤、观察结果及覆盖的 AC/Rule。人工对当前版本的明确陈述可以作为证据，无须强制截图。
+
+每个被接受的本地验证例外写入 `archive_review.accepted_exceptions`：`local_evidence`（EV-ID）、`online_evidence`（EV-ID）、`reason`、`owner`。接受人、时间和明确批准来源使用同一 `archive_review` 记录。未完成实施、缺失线上验收、已知功能漂移或协议校验错误不能由本地验证例外替代。
 
 ## Delivery References
 
@@ -68,6 +74,7 @@ extensions: {}
 ## Final Verification Summary
 
 - **Tasks complete**: yes/no
+- **Accepted local verification exceptions**: none/<local EV → online EV, reason and approval ref>
 - **Traceability valid**: yes/no
 - **Contract drift**: none/<findings>
 - **Required checks**: passed/failed/blocked

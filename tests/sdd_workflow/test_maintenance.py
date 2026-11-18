@@ -58,7 +58,7 @@ def test_mapped_contracts_remain_protected(tmp_path):
     config["paths"]["features"] = "spec/features"
     config["contracts"]["kinds"] = [{"id": "api", "format": "markdown", "files": ["spec/api/**/*.md"], "owner_rule_key": "owner_rules", "validators": []}]
     save(tmp_path, config)
-    for path in ["spec/features/current.md", "spec/api/current.md", "openspec/changes/item/tasks.md", ".sdd/config.yaml"]:
+    for path in ["spec/features/current.md", "spec/api/current.md", ".sdd/openspec/changes/item/tasks.md", ".sdd/config.yaml"]:
         assert run_cli(tmp_path, "maintenance-check", "--path", path).returncode == 1
 
 

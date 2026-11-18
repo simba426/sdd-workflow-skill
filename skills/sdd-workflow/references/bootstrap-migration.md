@@ -14,6 +14,8 @@ Wait for explicit initialization or migration approval before creating `.sdd/`, 
 
 This initializes workflow artifacts only. If the user also requests an application skeleton, use [application-bootstrap.md](application-bootstrap.md) for its independent target, stack and theme choices; existing application code is preserved.
 
+The default tree groups configuration, PRDs, contracts, decisions and OpenSpec below `.sdd/`; OpenSpec lives at `.sdd/openspec/`. Existing root-level `openspec/` content also requires explicit mapping or migration before default initialization, rather than creating a second delivery tree.
+
 Require the exact compatible OpenSpec version, project language/timezone, ID patterns/providers, contract kinds/globs, and verification commands. Before writing, inspect both the artifact and OpenSpec target roots. If the OpenSpec target contains any file, stop: do not classify it as a placeholder, do not delete or replace it, and do not create `.sdd/config.yaml`. Report the colliding path and require user-directed migration or a different OpenSpec root.
 
 Run `sdd.py init` for all initialization writes; never reproduce its writes manually or bypass an `INIT_TARGET_NOT_EMPTY` result. Review the generated config and add project-specific contract kinds and commands. Initialization is complete when `validate --trace` reaches only expected empty-project findings and OpenSpec can load `sdd-change`.

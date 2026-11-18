@@ -1,32 +1,13 @@
-# <subject-id> — Gate <letter> review
+# <subject-id> — Gate <letter>
 
-> Derived review · Generated: <timezone-aware timestamp> · Gate state: <state>
+## 1. 本次批准范围
 
-## Decision requested
+<简述批准对象、范围以及批准后允许推进的动作；存在阻塞时说明。>
 
-<What this approval permits; exact scope. State any blocker.>
+## 2. 核心行为与变化
 
-## Core behavior and changes
+<以完整、易读的叙述解释用户场景、当前问题、拟议行为、整体流程、业务边界及预期结果。让读者理解各步骤如何衔接；必要时用小表格或流程图。>
 
-<Gate-specific scenarios, outcomes or current → proposed changes; brief references to approved context.>
+## 3. 方案、影响与问题
 
-## Choices, impacts, and open questions
-
-<Recommended choices, reasons and costs; material risks and module/deployment effects; unresolved decisions and assumptions.>
-
-## Sources and approval
-
-<Exact approval instruction with full subject ID, or the revision needed while blocked.>
-
-<details>
-<summary>Source references and versions</summary>
-
-| Source path / section or ID | SHA-256 at review generation |
-|---|---|
-| <owning artifact or supporting source; exact section/REQ/AC/Rule> | <source file SHA-256> |
-
-</details>
-
-## Technical appendix
-
-<Include full changed DDL for Gate B, compact core API definitions and logic/module flow as applicable. Reference source definitions. Remove this section when unnecessary.>
+<解释推荐方案、理由与取舍，兼容、权限、数据、模块及部署影响，验证与回滚，以及可能的问题、风险和待决定事项。相关技术细节在这里结合解释展示：受影响 DDL、关键接口、依赖精确版本与模块交互。篇幅优先分配给第 2、3 部分，以理解完整逻辑为准。>

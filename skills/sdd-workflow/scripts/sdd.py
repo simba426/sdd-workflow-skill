@@ -254,6 +254,49 @@ def approval_decision(value: Any) -> str | None:
     return str(value.get("decision")) if isinstance(value, dict) and value.get("decision") else None
 
 
+def validate_archive_exceptions(artifact: Artifact, rel: str) -> list[Finding]:
+    review = artifact.metadata.get("archive_review", {})
+    if not isinstance(review, dict):
+        return [Finding("ARCHIVE_REVIEW_INVALID", "error", "Archive review must be a mapping", rel)]
+    exceptions = review.get("accepted_exceptions", [])
+    if not isinstance(exceptions, list):
+        return [Finding("ARCHIVE_EXCEPTION_INVALID", "error", "accepted_exceptions must be a list", rel)]
+    findings: list[Finding] = []
+    headings = list(re.finditer(r"^#{2,6}\s+(EV-[A-Za-z0-9._-]+)\b", artifact.body, re.MULTILINE))
+    entries = {
+        match.group(1): artifact.body[match.end():headings[index + 1].start() if index + 1 < len(headings) else len(artifact.body)]
+        for index, match in enumerate(headings)
+    }
+    unresolved = set()
+    for entry_id, body in entries.items():
+        if re.search(r"^-\s+(?:\*\*)?result(?:\*\*)?:\s*(?:pending|failed|blocked)\b", body, re.IGNORECASE | re.MULTILINE):
+            unresolved.add(entry_id)
+    accepted_local = set()
+    for exception in exceptions:
+        if not isinstance(exception, dict) or any(
+            not isinstance(exception.get(key), str) or not exception[key].strip()
+            for key in ("local_evidence", "online_evidence", "reason", "owner")
+        ):
+            findings.append(Finding("ARCHIVE_EXCEPTION_INVALID", "error", "Each exception requires local_evidence, online_evidence, reason and owner", rel))
+            continue
+        local, online = exception["local_evidence"], exception["online_evidence"]
+        accepted_local.add(local)
+        if local not in unresolved or online == local or online not in entries or not re.search(
+            r"^-\s+(?:\*\*)?result(?:\*\*)?:\s*passed\b", entries.get(online, ""), re.IGNORECASE | re.MULTILINE,
+        ):
+            findings.append(Finding("ARCHIVE_ONLINE_EVIDENCE_MISSING", "error", "Exception must link an unresolved local EV to a distinct passed online manual EV", rel, local))
+        elif any(not re.search(
+            rf"^-\s+(?:\*\*)?{label}(?:\*\*)?:\s*\S", entries[online], re.IGNORECASE | re.MULTILINE,
+        ) for label in ("actor", "executed at", "environment", "procedure", "observed result", "covers")):
+            findings.append(Finding("ARCHIVE_ONLINE_EVIDENCE_INCOMPLETE", "error", "Online manual evidence requires actor, executed at, environment/version, procedure, observed result and coverage", rel, online))
+    if review.get("decision") == "approved":
+        if unresolved - accepted_local:
+            findings.append(Finding("ARCHIVE_VERIFICATION_GAP", "error", "Approved archive has unaccepted verification gaps", rel))
+        if exceptions and any(not review.get(key) for key in ("actor", "at", "source")):
+            findings.append(Finding("ARCHIVE_EXCEPTION_APPROVAL_MISSING", "error", "Accepted exceptions require a human actor, timestamp and approval source", rel))
+    return findings
+
+
 def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
     artifacts, findings = catalog(root, config)
     identities: dict[str, list[Artifact]] = {}
@@ -310,6 +353,9 @@ def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
                 kind_id = str(contract["id"])
                 if not re.search(rf"\b{re.escape(kind_id)}\b", artifact.body, re.IGNORECASE):
                     findings.append(Finding("CONTRACT_KIND_UNACCOUNTED", "error", f"Contract impact does not account for configured kind {kind_id}", rel, kind_id))
+
+        if artifact.kind == "change-evidence":
+            findings.extend(validate_archive_exceptions(artifact, rel))
 
     for object_id, matches in identities.items():
         unique_paths = {item.path for item in matches}
@@ -432,7 +478,10 @@ def init_project(args: argparse.Namespace) -> int:
         raise SddError("INIT_ROOT: artifact and OpenSpec roots must not be empty")
     artifact_path = (root / artifact_root).resolve()
     open_root = (root / openspec_root).resolve()
-    for label, target in (("artifact", artifact_path), ("OpenSpec", open_root)):
+    legacy_open_root = root / "openspec"
+    if openspec_root == ".sdd/openspec" and legacy_open_root.exists() and any(legacy_open_root.iterdir()):
+        raise SddError("INIT_TARGET_NOT_EMPTY: openspec already contains files; explicitly map or migrate the existing root")
+    for label, target in (("OpenSpec", open_root), ("artifact", artifact_path)):
         try:
             target.relative_to(root)
         except ValueError as exc:
@@ -742,7 +791,7 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--timezone", default="Asia/Shanghai")
     init.add_argument("--openspec-version", required=True)
     init.add_argument("--artifact-root", default=".sdd", help="Candidate artifact root; config remains at .sdd/config.yaml")
-    init.add_argument("--openspec-root", default="openspec", help="OpenSpec root relative to the repository")
+    init.add_argument("--openspec-root", default=".sdd/openspec", help="OpenSpec root relative to the repository")
     init.add_argument("--reuse-artifact-root", action="store_true", help="Reuse an existing migration artifact root; never reuses OpenSpec or config targets")
     init.add_argument("--contract-kind", action="append", default=[], metavar="ID=GLOB")
     init.set_defaults(handler=init_project)

@@ -20,7 +20,7 @@ Treat persisted artifacts as workflow state. Use Plan Mode only for temporary re
 7. Compute the next allowed action and every blocker. Preserve human Gate ownership.
 8. Perform one coherent reviewable step: a complete PRD draft, the requested ready planning artifacts, or one adjacent Task group.
 9. Persist user-provided and repository-supported conclusions, label assumptions and Open Questions, then run the relevant deterministic checks.
-10. Before requesting a human Gate decision, generate the temporary review document described in [gate-review.md](references/gate-review.md). Report its link plus Subject, State, Completed, Gate, Verification, Blockers, and Next.
+10. Before requesting a human Gate decision, present the three-part review described in [gate-review.md](references/gate-review.md), normally in the conversation. Keep workflow bookkeeping in persisted artifacts; use the structured status report for status/audit requests rather than appending it to the human review.
 
 Completion criterion: a fresh agent can derive the same state and next action from repository artifacts alone.
 
@@ -44,8 +44,8 @@ Exit this skill for unrelated requests.
 ## Preserve human decisions
 
 - Accept Gate A or B only from an unambiguous instruction containing the approval action, Gate/object meaning, and full subject ID.
-- Apply Gate C from `workflow.implementation_authorization`: `none`, `risk-based`, or `human`.
-- Apply Gate D from `workflow.archive_confirmation`.
+- Gate B approves contract changes, Design and Tasks together in one delivery-planning decision; do not request a separate implementation approval.
+- Apply Gate C (Verification/Archive) from `workflow.archive_confirmation`; explicit human acceptance can resolve local verification gaps supported by online manual evidence.
 - Resolve approval actor from the instruction, then `git config user.name`; ask when both are absent.
 - Save timezone-aware ISO 8601 records using `project.timezone`.
 - Treat ordinary confirmation, silence, topic changes, and Git identity as non-approval.
@@ -56,7 +56,7 @@ Stop state advancement while still completing safe read-only checks when any con
 
 - a formal object needs an ID and none was provided;
 - IDs, frontmatter, references, paths, configuration, or lifecycle state conflict;
-- the requested protected transition requires Gate A/B or configured Gate C/D and that Gate is pending; pending Gate B does not block drafting Design or Tasks;
+- the requested protected transition requires Gate A/B or configured archive Gate C and that Gate is pending; pending Gate B does not block drafting Design or Tasks;
 - product scope, behavior, Acceptance Criteria, or risk acceptance has a blocking unresolved decision;
 - OpenSpec is missing/incompatible, schema differs from `sdd-change`, or spec sync cannot be ruled out;
 - BOOTSTRAP finds any file in the configured OpenSpec target; never treat existing content as a placeholder or overwrite it, and report the exact collision for user-directed migration or another root;

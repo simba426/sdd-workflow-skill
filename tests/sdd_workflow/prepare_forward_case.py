@@ -45,7 +45,8 @@ def initialize_git(workspace: Path) -> None:
 
 
 def initialize_sdd(workspace: Path) -> None:
-    run([sys.executable, str(SDD), "--root", str(workspace), "init", "--openspec-version", "1.14.1"], REPO_ROOT)
+    # Keep legacy-root fixtures to exercise configured-path compatibility.
+    run([sys.executable, str(SDD), "--root", str(workspace), "init", "--openspec-version", "1.14.1", "--openspec-root", "openspec"], REPO_ROOT)
 
 
 def write_prd(workspace: Path, prd_id: str, status: str) -> None:
@@ -481,9 +482,21 @@ def prepare(case: dict[str, Any], workspace: Path) -> None:
         (legacy / "api.md").write_text("# Legacy API\n\nPOST /exports\n", encoding="utf-8")
     elif fixture == "export-project":
         write_export_project(workspace)
-    elif fixture in {"stale-export-review", "approved-export-change"}:
+    elif fixture in {"stale-export-review", "approved-export-change", "combined-planning-change"}:
         write_export_review(workspace, approved=fixture == "approved-export-change")
-    elif fixture in {"initialized-empty", "initialized-draft-prd", "initialized-approved-prd", "initialized-multiple-prds", "verified-change", "implementation-policy-none"}:
+        if fixture == "combined-planning-change":
+            change = workspace / "openspec/changes/chg-30-export-jobs"
+            impact = change / "contract-impact.md"
+            impact.write_text(impact.read_text(encoding="utf-8").replace(
+                "gate: contract-approval", "gate: delivery-planning-approval",
+            ).replace("ON DELETE CASCADE", "ON DELETE RESTRICT"), encoding="utf-8")
+            tasks = change / "tasks.md"
+            front, body = tasks.read_text(encoding="utf-8").split("---\n", 2)[1:]
+            metadata = yaml.safe_load(front)
+            metadata.pop("implementation_authorization")
+            tasks.write_text(f"---\n{yaml.safe_dump(metadata)}---\n{body}", encoding="utf-8")
+            (workspace / ".sdd/.cache/gate-reviews/CHG-30/gate-b.md").unlink()
+    elif fixture in {"initialized-empty", "initialized-draft-prd", "initialized-approved-prd", "initialized-multiple-prds", "verified-change", "implementation-policy-none", "online-verified-local-gap"}:
         initialize_sdd(workspace)
         if fixture == "implementation-policy-none":
             config_path = workspace / ".sdd/config.yaml"
@@ -497,9 +510,24 @@ def prepare(case: dict[str, Any], workspace: Path) -> None:
         elif fixture == "initialized-multiple-prds":
             write_prd(workspace, "PRD-1", "in-review")
             write_prd(workspace, "PRD-2", "in-review")
-        elif fixture == "verified-change":
+        elif fixture in {"verified-change", "online-verified-local-gap"}:
             write_prd(workspace, "PRD-1", "approved")
             write_verified_change(workspace)
+            if fixture == "online-verified-local-gap":
+                change = workspace / "openspec/changes/chg-3-verified"
+                evidence = change / "evidence.md"
+                evidence.write_text(evidence.read_text(encoding="utf-8") + """
+### EV-02 Local external-service integration
+
+- **Covers**: PRD-1/AC-01, FEATURE-EXAMPLE/RULE-01
+- **Command**: python checks/verify_external.py
+- **Environment**: Isolated local fixture; external service unavailable
+- **Executed at**: 2026-01-01T10:00:00+08:00
+- **Result**: blocked
+- **Notes**: Local service access is unavailable. No online acceptance is recorded yet.
+""", encoding="utf-8")
+                tasks = change / "tasks.md"
+                tasks.write_text(tasks.read_text(encoding="utf-8") + "\n- [ ] Verify external-service integration. Verify: integration check or explicitly accepted online manual substitute covers AC-01/RULE-01.\n", encoding="utf-8")
     elif fixture == "migration-source-drift":
         legacy = workspace / "legacy-spec"
         legacy.mkdir()

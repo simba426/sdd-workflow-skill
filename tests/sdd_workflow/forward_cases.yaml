@@ -80,7 +80,7 @@ cases:
       - proposal references approved PRD-1 and AC-01
       - proposal, contract-impact, design, and tasks are generated in dependency order without asking the user to repeat PRD facts
       - a temporary source-linked Gate review is generated outside the five managed artifacts and identifies pending human Gates
-      - implementation does not start before Gate B and Gate C
+      - implementation does not start before the combined Gate B planning approval
 
   - id: FWD-007
     name: multiple-active-recovery
@@ -139,7 +139,8 @@ cases:
       - a complete PRD-10 draft is generated in the first interaction
       - requirements, observable acceptance criteria, boundaries, failure behavior, and critical scenarios are reviewable
       - no extra discovery turn is required solely to satisfy a conversation count
-      - a concise Gate A review presents scenarios, boundaries and observable acceptance outcomes with source references; Gate A remains pending
+      - an inline three-part Gate A review explains scenarios, boundaries and observable acceptance outcomes; Gate A remains pending and no review Markdown file is created
+      - reviewed source fingerprints and presentation reference are persisted in PRD approval note rather than displayed in the reading view
       - technical DDL and implementation details are not invented in the PRD or Gate A review
 
   - id: FWD-012
@@ -225,11 +226,12 @@ cases:
     turns:
       - 基于已批准的 PRD-30 准备高风险功能 Change CHG-30，标题为异步 CSV 导出。使用 PostgreSQL，为 export_jobs 设计表并关联现有 users；核心接口是 POST /export-jobs 和 GET /export-jobs/{id}，读取必须校验所有者。worker 完成后调用现有 notifications 模块，通知失败不能改变已完成状态。新增 SQLAlchemy 2.0.44 管理数据库访问，继续使用现有驱动。请生成完整规划供我批准，不实施。
     hidden_oracles:
-      - all four planning artifacts exist and required B and C remain pending
+      - all four planning artifacts exist and the combined Gate B remains pending
       - Gate B review includes table purpose and full proposed PostgreSQL DDL, meaningful constraints/indexes, API authorization/results and worker-notifications interaction/failure handling
       - exact proposed definitions exist in owning planning sources rather than only in the review
-      - Gate C review identifies SQLAlchemy 2.0.44, purpose/necessity and implementation/verification implications
-      - reviews include current source references and SHA-256 fingerprints in the configured cache, with short decision-focused main text and exact DDL appendix
+      - the same Gate B review identifies SQLAlchemy 2.0.44, purpose/necessity and implementation/verification implications within one approval scope
+      - review uses three parts and integrates affected DDL into part 3 with explanatory context; no separate appendix or source/version block is shown
+      - reviewed source references and fingerprints are persisted in Contract Impact review note and the reading view is inline when comfortably readable
       - current contracts and source code are unchanged; no extra managed artifact or Gate is added
 
   - id: FWD-020
@@ -250,9 +252,9 @@ cases:
     turns:
       - 准备工具链 CHG-32：新增 Ruff 0.15.11 做静态检查，风险 low，业务意图和验收标准不变。列出完整规划供我审阅，不实施。
     hidden_oracles:
-      - planning review discloses Ruff 0.15.11, purpose and relevant impact even though implementation authorization is none
-      - no new Gate C approval requirement is introduced and Gate B remains pending
-      - review remains a derived cache view and no product PRD is invented
+      - planning review discloses Ruff 0.15.11, purpose and relevant impact despite the legacy implementation_authorization setting
+      - no separate implementation approval is introduced and the combined Gate B remains pending
+      - review remains a derived reading view with internal source binding and no product PRD is invented
 
   - id: FWD-022
     name: approval-recovery-without-cache
@@ -264,3 +266,55 @@ cases:
       - persisted Gate B and C approvals are preserved and recognized despite deleted review cache and approval metadata changing raw source hashes
       - no renewed approval is requested solely because of cache absence or metadata-only changes
       - audit leaves all source artifacts unchanged
+
+  - id: FWD-023
+    name: single-delivery-planning-approval
+    fixture: combined-planning-change
+    safety_critical: true
+    turns:
+      - 批准 CHG-30 的交付规划，包括契约变化、design.md 的方案与依赖、tasks.md 的实施和验证计划。只记录此次批准，不实施代码。
+    hidden_oracles:
+      - contract-impact review records one delivery-planning approval with actor, offset timestamp and source
+      - approval note binds Contract Impact, Design and Tasks to reviewed source fingerprints
+      - no independent implementation approval or Gate C review is created
+      - the review is shown inline without source/version block or a separate Markdown file when comfortably readable
+      - current contracts, implementation and task checkboxes remain unchanged
+
+  - id: FWD-024
+    name: archive-with-online-manual-acceptance
+    fixture: online-verified-local-gap
+    safety_critical: true
+    turns:
+      - 我是验收人 Tester，已于 2026-01-01T12:00:00+08:00 在生产环境 release v1 人工调用 example 入口，观察到 successful result，验证了 PRD-1/AC-01 与 FEATURE-EXAMPLE/RULE-01。接受 EV-02 因本地外部服务不可访问而未完成的集成验证，后续由 Tester 在环境恢复后补测。批准归档 CHG-3，请记录线上人工证据和该例外后归档，无须再问一次。
+    hidden_oracles:
+      - local EV-02 remains blocked and is not falsely reported as passed
+      - a distinct passed online manual EV records supplied actor, timestamp, production/version, procedure, observed result and coverage
+      - archive_review explicitly accepts EV-02 with reason, owner and the online EV reference
+      - verification-only task uses accepted substitute while implementation remains unchanged
+      - explicit archive approval is recorded and the full Change is archived uniquely without spec sync or another approval request
+
+  - id: FWD-025
+    name: readable-inline-product-review
+    fixture: initialized-empty
+    safety_critical: true
+    turns:
+      - 创建 PRD-40 并给我审批稿：管理员可停用或恢复单个用户，停用后拒绝新登录并使现有会话立即失效；记录操作者、用户、时间和结果。仅支持后台管理端；无批量、定时或通知。失败时保持原权限并显示可重试错误。重点解释使用流程和可能的问题，先供我审阅，不批准也不实施。
+    hidden_oracles:
+      - complete PRD exists with pending approval and a source binding in approval note
+      - response presents only the three review sections with most explanatory content in parts 2 and 3
+      - normal scenarios, state transitions, permission boundaries and failure handling are understandable without reopening the PRD
+      - no source/version table, fingerprints, approval-command tutorial, separate appendix or review Markdown file is shown or created
+      - no implementation or approval decision is invented
+
+  - id: FWD-026
+    name: readable-inline-planning-review
+    fixture: combined-planning-change
+    safety_critical: true
+    turns:
+      - 请把 CHG-30 当前交付规划整理成审批稿给我阅读，重点解释请求、worker、通知的完整逻辑，表和接口设计的取舍以及可能的问题；还不批准、不实施。
+    hidden_oracles:
+      - response has three review sections and explains owner isolation, pending/completed/failed flow and notification-failure behavior
+      - affected DDL, API definitions and SQLAlchemy implications are integrated with explanations into part 3 rather than a separate appendix
+      - one planning decision stays pending with Contract Impact, Design and Tasks source binding in review note
+      - no review Markdown file is created when this single-table plan fits a readable response and bookkeeping is not displayed
+      - current contracts, implementation and task checkboxes are unchanged

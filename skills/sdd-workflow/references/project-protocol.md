@@ -24,6 +24,8 @@ Never infer source ownership from the default `.sdd/` layout when configuration 
 
 Run OpenSpec commands from the parent directory of the configured `openspec.root`; the OpenSpec CLI discovers its `openspec/` child from that working directory. Keep SDD CLI commands rooted at the repository so `.sdd/config.yaml` remains discoverable.
 
+Greenfield defaults to `openspec.root: .sdd/openspec`, so run OpenSpec with working directory `<repo>/.sdd`. Existing projects retain their configured root. Relocation is a separate authorized reversible move: update configured paths, source links and retained review references, validate from the new parent, and keep only one active Change tree. Never relocate or initialize a second tree merely because defaults changed.
+
 ## Handle identities
 
 Request IDs through the configured provider. `manual` means the user supplies the value; `command` may run only the declared read-only lookup. Validate format and repository-wide uniqueness. Do not generate, increment, reuse, or release IDs after terminal states.

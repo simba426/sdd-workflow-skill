@@ -3,20 +3,14 @@ protocol: sdd/v1
 kind: change-tasks
 change_id: CHG-<id>
 status: draft
-implementation_authorization:
-  gate: implementation-authorization
-  required: <derived-from-policy>
-  decision: pending | not-required
-  actor: null
-  at: null
-  source: null
-  note: null
 extensions: {}
 ---
 
 # Tasks
 
 > 每个 checkbox 描述一个可观察结果，并在同一行给出 Verify 条件。Archive 不作为实施 Task。
+
+> 契约变化和本实施计划由 `contract-impact.md` 的 Gate B 一次批准，无独立实施授权 Gate。线上人工验证替代本地验证时，先在 Evidence 记录替代依据及用户接受的例外，再按实际 Verify 结果或已批准的替代条件标记完成。
 
 ## 1. Stable Contracts
 

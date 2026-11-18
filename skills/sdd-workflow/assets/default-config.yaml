@@ -27,7 +27,6 @@ contracts:
   kinds: []
 
 workflow:
-  implementation_authorization: risk-based
   archive_confirmation: human
   maintenance_exemption:
     enabled: true
@@ -38,7 +37,7 @@ workflow:
 openspec:
   executable: openspec
   version: "<pinned-version>"
-  root: openspec
+  root: .sdd/openspec
   schema: sdd-change
   spec_sync: forbidden
 

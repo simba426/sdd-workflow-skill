@@ -4,7 +4,7 @@ kind: contract-impact
 change_id: CHG-<id>
 status: draft
 review:
-  gate: contract-approval
+  gate: delivery-planning-approval
   decision: pending
   actor: null
   at: null
@@ -47,6 +47,12 @@ extensions: {}
 ## Ownership Check
 
 - <说明本次内容分别由 PRD、Feature Rule、专项契约和 Change 中哪一个对象拥有；列出潜在重复或写“无”。>
+
+## Delivery Planning Approval Scope
+
+- **Design**: `design.md` — <方案、取舍、依赖/工具及其影响>
+- **Tasks**: `tasks.md` — <实施顺序、验证、发布与回滚>
+- Gate B 一次批准本文件中的契约变化及关联 Design / Tasks 的实施范围；批准记录与三份文件的审阅指纹保存在 `review`，不再单独审批实施授权。
 
 ## Open Questions
 

@@ -2,7 +2,7 @@
 
 ## Check entry
 
-Enter only when the Change is Ready/Applying, Gate B is approved, configured Gate C is satisfied, design decisions are complete or explicitly unnecessary, every Task has Verify, and no open question can change product scope or ACs.
+Enter only when the Change is Ready/Applying, the combined Gate B approves Contract Impact, Design and Tasks, design decisions are complete or explicitly unnecessary, every Task has Verify, and no open question can change product scope or ACs. Do not request an additional implementation Gate.
 
 Check reviewed scope against current sources using [gate-review.md](gate-review.md); prepare the affected review when required authorization is pending or materially changed.
 
@@ -15,7 +15,7 @@ Inspect Git state and preserve unrelated user changes. Stop when target files ov
 3. Modify implementation and colocated focused tests.
 4. Update one-way derived artifacts.
 5. Run the Task's Verify condition and record the result.
-6. Mark the checkbox only after its observable result passes.
+6. Mark the checkbox only after its observable result passes, or an explicitly accepted online-manual substitute satisfies the verification-only outcome as described in [verification-archive.md](verification-archive.md). Never mark unimplemented work complete.
 
 Group only adjacent Tasks sharing one verification closure. Keep the final integrated verification for the verification route.
 

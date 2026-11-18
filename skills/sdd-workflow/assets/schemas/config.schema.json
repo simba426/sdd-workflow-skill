@@ -50,9 +50,9 @@
     "workflow": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["implementation_authorization", "archive_confirmation", "maintenance_exemption"],
+      "required": ["archive_confirmation", "maintenance_exemption"],
       "properties": {
-        "implementation_authorization": {"enum": ["none", "risk-based", "human"]},
+        "implementation_authorization": {"enum": ["none", "risk-based", "human"], "deprecated": true, "description": "Legacy field; Gate B now approves contracts and implementation together."},
         "archive_confirmation": {"enum": ["none", "human"]},
         "maintenance_exemption": {
           "type": "object",

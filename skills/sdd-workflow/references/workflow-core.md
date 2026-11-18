@@ -17,13 +17,14 @@ Keep source documents complete, concise, and human-readable: state each fact onc
 | Gate | Required result | Record owner |
 |---|---|---|
 | A Product Approval | Product intent is complete and explicitly approved | PRD `approval` |
-| B Contract Approval | Every current-contract impact is explicit and approved | `contract-impact.md` `review` |
-| C Implementation Authorization | Design/Tasks are ready and configured authorization is satisfied | `tasks.md` `implementation_authorization` |
-| D Verification/Archive | Tasks, Evidence, guards, drift, and delivery refs are complete | `evidence.md` `archive_review` |
+| B Delivery Planning Approval | Contract impacts, Design, dependencies and Tasks are reviewed and approved together | `contract-impact.md` `review` |
+| C Verification/Archive | Delivery and Evidence are complete; local verification gaps have online manual evidence and explicit human acceptance | `evidence.md` `archive_review` |
 
 An agent may draft and check each Gate; it never supplies a human decision.
 
-Gates protect transitions, not drafting. Gate A protects creation of a product Change, Gates B and configured C protect contract application and implementation, and Gate D protects archive. Draft Design and Tasks may be prepared while Gate B is pending so reviewers can assess the complete plan before approval.
+Gates protect transitions, not drafting. Gate A protects creation of a product Change, Gate B protects both contract application and implementation, and configured Gate C protects archive. Draft Design and Tasks may be prepared while Gate B is pending so reviewers can assess the complete plan before one approval.
+
+Legacy `workflow.implementation_authorization` is accepted for configuration compatibility but creates no separate Gate. Preserve old contract/implementation approvals as history; recognize their combined scope when both applicable decisions are already satisfied. An old contract-only approval does not authorize an unreviewed implementation plan. Legacy Gate D means archive; recover by its `archive_review` owner, never interpret an old implementation Gate C as archive approval.
 
 Use [gate-review.md](gate-review.md) before requesting a human Gate decision and when checking whether a review still matches its sources. Reviews are disposable derived views; approval records remain in the owners above.
 
