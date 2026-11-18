@@ -17,6 +17,7 @@ Treat persisted artifacts as workflow state. Use Plan Mode only for temporary re
 4. Run `python <skill-dir>/scripts/sdd.py --root <repo> status [--subject <ID>]` and inspect relevant persisted artifacts.
 5. For Change routes, inspect OpenSpec version, schema, active/archive uniqueness, and JSON status.
 6. Read [workflow-core.md](references/workflow-core.md), [project-protocol.md](references/project-protocol.md), and only the selected branch reference.
+   For UI setup, new pages, visual/interaction changes, UI review or frontend implementation, also read [ui-workflow.md](references/ui-workflow.md). Check configured UI capabilities; use only applicable design/framework Skills and current project UI contracts.
 7. Compute the next allowed action and every blocker. Preserve human Gate ownership.
 8. Perform one coherent reviewable step: a complete PRD draft, the requested ready planning artifacts, or one adjacent Task group.
 9. Persist user-provided and repository-supported conclusions, label assumptions and Open Questions, then run the relevant deterministic checks.
@@ -45,6 +46,7 @@ Exit this skill for unrelated requests.
 
 - Accept Gate A or B only from an unambiguous instruction containing the approval action, Gate/object meaning, and full subject ID.
 - Gate B approves contract changes, Design and Tasks together in one delivery-planning decision; do not request a separate implementation approval.
+  For UI changes this includes the viewable design and its source-bound preview assets; UI adds no Gate.
 - Apply Gate C (Verification/Archive) from `workflow.archive_confirmation`; explicit human acceptance can resolve local verification gaps supported by online manual evidence.
 - Resolve approval actor from the instruction, then `git config user.name`; ask when both are absent.
 - Save timezone-aware ISO 8601 records using `project.timezone`.
@@ -71,6 +73,7 @@ State the exact remediation instead of substituting defaults.
 - CLI: `scripts/sdd.py`; inspect `--help` instead of duplicating command syntax.
 - Templates: `assets/templates/`; apply locale presentation without changing machine fields.
 - Config Schema: `assets/schemas/config.schema.json`.
+- UI profile/dependencies: `scripts/ui.py`, `assets/ui-skills.json`; current UI contracts use configured `contracts.kinds`.
 - OpenSpec assets: `assets/openspec/`; keep all five Change artifacts and the sync prohibition.
 
 Treat project template overrides as extensions: retain protocol frontmatter, identity, Gate records, references, Task Verify conditions, Evidence coverage, and migration hashes.

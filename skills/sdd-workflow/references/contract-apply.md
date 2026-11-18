@@ -6,6 +6,8 @@ Enter only when the Change is Ready/Applying, the combined Gate B approves Contr
 
 Check reviewed scope against current sources using [gate-review.md](gate-review.md); prepare the affected review when required authorization is pending or materially changed.
 
+For UI work check the approved preview binding and current UI contracts, then apply the relevant installed framework Skill as described in [ui-workflow.md](ui-workflow.md). Keep pre-B mock prototypes separate from production implementation.
+
 Inspect Git state and preserve unrelated user changes. Stop when target files overlap unconfirmed edits.
 
 ## Apply one adjacent group

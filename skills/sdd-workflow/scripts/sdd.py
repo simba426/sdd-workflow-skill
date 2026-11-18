@@ -16,6 +16,8 @@ import subprocess
 import sys
 from typing import Any, Iterable
 
+from ui import detect_stack, make_profile
+
 try:
     import yaml
 except ImportError as exc:  # pragma: no cover - environment failure
@@ -41,6 +43,7 @@ ACTIVE_PRD = {"discovery", "draft", "in-review"}
 CHANGE_ARTIFACTS = {
     "change-proposal": "proposal.md",
     "contract-impact": "contract-impact.md",
+    "change-contract-impact": "contract-impact.md",
     "change-design": "design.md",
     "change-tasks": "tasks.md",
     "change-evidence": "evidence.md",
@@ -297,6 +300,61 @@ def validate_archive_exceptions(artifact: Artifact, rel: str) -> list[Finding]:
     return findings
 
 
+def validate_ui_design(root: Path, config: dict[str, Any], artifact: Artifact) -> list[Finding]:
+    profile = config["extensions"].get("ui", {})
+    if not profile.get("enabled") or artifact.kind != "change-design":
+        return []
+    change_root = root / config["openspec"]["root"] / "changes"
+    if not artifact.path.is_relative_to(change_root) or artifact.path.is_relative_to(change_root / "archive"):
+        return []
+    rel = relative(artifact.path, root)
+    extensions = artifact.metadata.get("extensions", {})
+    plan = extensions.get("ui") if isinstance(extensions, dict) else None
+    if not isinstance(plan, dict) or plan.get("impact") not in {"none", "local", "new-page", "interaction", "shared"}:
+        return [Finding("UI_PLAN_MISSING", "error", "Active UI-enabled Change Design needs an explicit UI impact", rel)]
+    if plan["impact"] == "none":
+        if not isinstance(plan.get("reason"), str) or not plan["reason"].strip():
+            return [Finding("UI_NONE_REASON_MISSING", "error", "No UI impact requires a concrete reason", rel)]
+        return []
+    findings: list[Finding] = []
+    kinds = [kind for kind in config["contracts"]["kinds"] if kind["id"] == profile["contract_kind"]]
+    refs = plan.get("contract_refs")
+    if not kinds or not isinstance(refs, list) or not refs:
+        findings.append(Finding("UI_CONTRACT_REFS_MISSING", "error", "UI plan needs registered current/proposed UI contract paths", rel))
+    else:
+        for ref in refs:
+            if not isinstance(ref, str) or not any(matches_glob(ref, pattern) for kind in kinds for pattern in kind["files"]):
+                findings.append(Finding("UI_CONTRACT_REF_INVALID", "error", "UI contract reference is outside its configured kind", rel, str(ref)))
+                continue
+            path = (root / ref).resolve()
+            if Path(ref).is_absolute() or not path.is_relative_to(root.resolve()):
+                findings.append(Finding("UI_CONTRACT_REF_INVALID", "error", "UI contract path escapes the repository", rel, ref))
+            elif path.is_relative_to((root / config["openspec"]["root"] / "specs").resolve()):
+                findings.append(Finding("UI_CONTRACT_REF_INVALID", "error", "UI contracts must remain outside OpenSpec specs", rel, ref))
+    previews = plan.get("preview_refs", [])
+    if not isinstance(previews, list) or (not previews and plan["impact"] in {"new-page", "interaction", "shared"}):
+        findings.append(Finding("UI_PREVIEW_MISSING", "error", "New page/interaction/shared style needs a viewable source-bound preview", rel))
+        return findings
+    if plan["impact"] in {"new-page", "interaction", "shared"} and not any(
+        isinstance(item, dict) and isinstance(item.get("path"), str)
+        and Path(item["path"]).suffix.lower() in {".html", ".htm", ".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".pdf"}
+        for item in previews
+    ):
+        findings.append(Finding("UI_PREVIEW_NOT_VIEWABLE", "error", "UI review needs an HTML/image/PDF entry, not only supporting files", rel))
+    for preview in previews:
+        if not isinstance(preview, dict) or not isinstance(preview.get("path"), str) or not re.fullmatch(r"[0-9a-f]{64}", str(preview.get("sha256", ""))):
+            findings.append(Finding("UI_PREVIEW_BINDING_INVALID", "error", "Preview requires a repository path and SHA-256", rel))
+            continue
+        path = root / preview["path"]
+        if Path(preview["path"]).is_absolute() or not path.resolve().is_relative_to(root.resolve()):
+            findings.append(Finding("UI_PREVIEW_PATH_INVALID", "error", "Preview path must stay inside the repository", rel, preview["path"]))
+        elif not path.is_file():
+            findings.append(Finding("UI_PREVIEW_MISSING", "error", "Retained preview file is missing", rel, preview["path"]))
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != preview["sha256"]:
+            findings.append(Finding("UI_PREVIEW_CHANGED", "error", "Preview differs from its Design binding; revise and renew affected Gate B", rel, preview["path"]))
+    return findings
+
+
 def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
     artifacts, findings = catalog(root, config)
     identities: dict[str, list[Artifact]] = {}
@@ -312,6 +370,7 @@ def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
             findings.append(Finding("PROTOCOL_INVALID", "error", f"protocol must be {PROTOCOL}", rel))
         if not artifact.kind:
             findings.append(Finding("KIND_MISSING", "error", "kind is required", rel))
+        findings.extend(validate_ui_design(root, config, artifact))
         if artifact.object_id:
             identities.setdefault(artifact.object_id, []).append(artifact)
             known_refs.add(artifact.object_id)
@@ -513,6 +572,17 @@ def init_project(args: argparse.Namespace) -> int:
             "owner_rule_key": "owner_rules",
             "validators": [],
             "allow_multiple_owner_rules": True,
+        })
+
+    try:
+        ui_stack = detect_stack(root) if args.ui_stack == "auto" else args.ui_stack
+    except (ValueError, OSError) as exc:
+        raise SddError(str(exc)) from exc
+    config["extensions"]["ui"] = make_profile(ui_stack)
+    if ui_stack != "none" and not any(kind["id"] == "ui" for kind in config["contracts"]["kinds"]):
+        config["contracts"]["kinds"].append({
+            "id": "ui", "format": "markdown", "files": [f"{artifact_root}/contracts/ui/**/*.md"],
+            "owner_rule_key": "owner_rules", "validators": [], "allow_multiple_owner_rules": True,
         })
 
     for key in ("prds", "features", "decisions", "migration_archive", "template_overrides", "cache"):
@@ -794,6 +864,8 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--openspec-root", default=".sdd/openspec", help="OpenSpec root relative to the repository")
     init.add_argument("--reuse-artifact-root", action="store_true", help="Reuse an existing migration artifact root; never reuses OpenSpec or config targets")
     init.add_argument("--contract-kind", action="append", default=[], metavar="ID=GLOB")
+    init.add_argument("--ui-stack", choices=["auto", "none", "design", "vue", "react"], default="auto",
+                      help="Detect UI dependencies or select the confirmed project UI profile")
     init.set_defaults(handler=init_project)
 
     maintenance = sub.add_parser("maintenance-check", help="Check path policy; semantic impact is declared by the agent")

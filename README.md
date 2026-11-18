@@ -25,6 +25,7 @@ OpenSpec Change：Proposal → Contract Impact → Design → Tasks → Evidence
 - [快速开始](#快速开始)
 - [初始化新项目](#初始化新项目)
 - [接入已有项目](#接入已有项目)
+- [UI 设计与风格维护](#ui-设计与风格维护)
 - [从 PRD 到交付的完整流程](#从-prd-到交付的完整流程)
 - [常见变更如何进入流程](#常见变更如何进入流程)
 - [状态恢复、追溯与审计](#状态恢复追溯与审计)
@@ -85,6 +86,8 @@ proposal → contract-impact → design → tasks → evidence
 - OpenSpec CLI 1.14.1
 - Codex Skills 支持
 - Git，且建议配置 `user.name` 和 `user.email`
+
+有 UI 的项目在引入 SDD 时检查 UI UX Pro Max、Anthropic Frontend Design，以及对应框架的 Vue Best Practices 或 Vercel React Best Practices。所需安装纳入现有初始化授权，保留已有 Skill；纯后端不需要这些依赖。
 
 Python 运行依赖：
 
@@ -351,6 +354,27 @@ python $sdd --root $project migrate verify-source `
 
 Skill 不自动猜测既有文档的语义，也不会在未批准时覆盖或删除源规范。
 
+## UI 设计与风格维护
+
+UI 工作沿用 A／B／C：A 确认用户任务、设备与 UX 验收目标；B 用同一份审阅稿批准可查看的 UI 方案、契约变化和实施计划；C 验证实际页面与方案的一致性，不增加 UI Gate。
+
+UI 设计和验收默认面向桌面／宽屏；仅当用户、已批准需求或当前 UI 契约明确要求时，才考虑窄屏／移动端及相应响应式检查。依赖 Skill 的通用移动优先建议不扩大项目范围；未要求的窄屏检查不作为 Gate 阻塞项或验收缺口。
+
+初始化会检测项目技术栈，也可以用 `sdd.py init --ui-stack none|design|vue|react` 显式选择。`design` 适用于其他框架或尚未选型的 UI 项目。依赖检查是只读的；授权初始化时说明安装来源和目标，然后安装缺失项：
+
+```text
+python <skill-dir>/scripts/ui.py --root <repo> --ui-stack auto check
+python <skill-dir>/scripts/ui.py --root <repo> --ui-stack vue install --dest <host-skills-dir>
+```
+
+安装解析上游提交、保存来源与内容哈希，并在已有目录存在时保留原安装。仅有相同名称不能证明来源一致；结构检查后还需阅读实际 Skill、核对来源并验证必要能力。`sdd.py init` 本身只写项目配置，不执行网络安装。安装失败时报告未完成步骤，不能宣称 UI 流程就绪。
+
+配置保存在 `extensions.ui`；`extra_skills` 可按名称、职责和本地路径接入用户安装的设计或审查 Skill。默认 UI 契约位于 `.sdd/contracts/ui/`，已有项目通过 `contracts.kinds` 映射现存规范。详见可安装产物中的 [UI workflow](skills/sdd-workflow/references/ui-workflow.md) 与 [UI contract template](skills/sdd-workflow/assets/templates/ui-contract.md.tmpl)。
+
+新页面首先读取当前 UI 契约与共享组件，再用知识库补充本次缺口。新页面、主要交互和共享风格变化在 Design 中记录预览入口及支持文件的 SHA-256；`validate` 会报告缺失、越界或内容变化。预览是五制品之外的支持资产，不新增流程 artifact；B 前使用模拟数据，正式实现仍在 B 后开始。
+
+通用规则和局部例外在 B 一起评审，获批 UI 契约先于代码更新；C 的 Evidence 记录实际视口、状态、交互、键盘、响应式及适用的可访问性/性能检查。风格规范保持单一真源，UI UX Pro Max 生成的 `MASTER.md`、页面规则和 tokens 作为候选或明确的派生产物，不另维护第二套独立规范。
+
 ## 从 PRD 到交付的完整流程
 
 以下示例使用 `PRD-1001` 和 `CHG-1001`。正式 ID 始终来自项目配置声明的 provider；默认 `manual` 表示由用户输入，Skill 不自动生成或递增编号。
@@ -608,7 +632,7 @@ python -m venv .venv
 提交前：
 
 ```powershell
-.\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/sdd.py tests/sdd_workflow
+.\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/sdd.py skills/sdd-workflow/scripts/ui.py tests/sdd_workflow
 .\.venv\Scripts\python.exe -m ruff check skills/sdd-workflow/scripts/scaffold.py skills/sdd-workflow/assets/application/template/backend
 .\.venv\Scripts\python.exe -m pytest tests/sdd_workflow -q
 ```

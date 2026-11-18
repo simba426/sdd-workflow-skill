@@ -14,6 +14,8 @@ Wait for explicit initialization or migration approval before creating `.sdd/`, 
 
 This initializes workflow artifacts only. If the user also requests an application skeleton, use [application-bootstrap.md](application-bootstrap.md) for its independent target, stack and theme choices; existing application code is preserved.
 
+Assess UI scope and host Skill dependencies using [ui-workflow.md](ui-workflow.md) before the setup recommendation. Include needed installs in that existing authorization, preflight targets, install missing authorized capabilities, then initialize with the confirmed `--ui-stack`. Pure backend setup needs no UI Skills; missing UI dependencies prevent reporting UI setup complete.
+
 The default tree groups configuration, PRDs, contracts, decisions and OpenSpec below `.sdd/`; OpenSpec lives at `.sdd/openspec/`. Existing root-level `openspec/` content also requires explicit mapping or migration before default initialization, rather than creating a second delivery tree.
 
 Require the exact compatible OpenSpec version, project language/timezone, ID patterns/providers, contract kinds/globs, and verification commands. Before writing, inspect both the artifact and OpenSpec target roots. If the OpenSpec target contains any file, stop: do not classify it as a placeholder, do not delete or replace it, and do not create `.sdd/config.yaml`. Report the colliding path and require user-directed migration or a different OpenSpec root.

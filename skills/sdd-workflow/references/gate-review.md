@@ -24,6 +24,8 @@ For Gate B integrate full proposed DDL for affected tables/alterations into sect
 
 Disclose dependency changes and their contract/implementation implications together at Gate B; ordinary dependencies add no Gate.
 
+For UI changes, [ui-workflow.md](ui-workflow.md) supplies A's UX outcomes, B's viewable proposal/state coverage and current-style impact, and C's actual UI evidence. Integrate these into the same three sections and one decision. B source bindings include preview entry files and all decision-bearing supporting assets, with their content hashes; validate those bindings before approval or apply.
+
 ## Bind review to sources
 
 Before presenting a review, persist its source binding in the Gate owner's existing `note`: subject/Gate, presentation time with project timezone, `inline` or file reference, exact source paths/section or REQ/AC/Rule references, and SHA-256 of the source files as read. Include relevant configuration/current contracts, not just the owner. Preserve prior notes and decision history; use fingerprints of the reviewed content before this metadata update. The binding is internal approval bookkeeping and is not shown in the reading view. The review has no independent normative authority. Persist feedback in owning drafts before presenting a revised review; apply successor-PRD rules when approved intent changes.

@@ -32,3 +32,5 @@ Run OpenSpec strict validation after each generated artifact. Persist precise pr
 Expose added, upgraded or replaced runtime libraries, SDKs, build/development tools and external services in Design. Use the Gate review's disclosure rules. Write `None` when unchanged. Ordinary dependencies add no Gate; external authority follows the existing authorization policy.
 
 Treat any instruction to sync specs or write `openspec/specs/` as a hard stop.
+
+For UI-enabled projects classify this Change's UI impact in Design using [ui-workflow.md](ui-workflow.md). Put precise proposed UI contract changes in Contract Impact, previews/rationale in Design and verification in Tasks; retain the five-artifact DAG. A backend-only Change records `impact: none` with a reason and requires no UI preview.

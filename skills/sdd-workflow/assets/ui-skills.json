@@ -1,0 +1,26 @@
+{
+  "ui-ux-pro-max": {
+    "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+    "path": ".claude/skills/ui-ux-pro-max",
+    "role": "design-reference",
+    "required_files": ["SKILL.md", "scripts/search.py", "data/styles.csv"]
+  },
+  "frontend-design": {
+    "repo": "anthropics/skills",
+    "path": "skills/frontend-design",
+    "role": "visual-baseline",
+    "required_files": ["SKILL.md"]
+  },
+  "vue-best-practices": {
+    "repo": "vuejs-ai/skills",
+    "path": "skills/vue-best-practices",
+    "role": "implementation",
+    "required_files": ["SKILL.md", "references/reactivity.md", "references/sfc.md", "references/component-data-flow.md", "references/composables.md"]
+  },
+  "vercel-react-best-practices": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/react-best-practices",
+    "role": "implementation",
+    "required_files": ["SKILL.md", "AGENTS.md"]
+  }
+}

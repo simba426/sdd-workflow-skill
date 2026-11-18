@@ -10,7 +10,9 @@ SDD initialization and application scaffolding are separate operations. A reques
 4. Ask for UI style, offering `blue` (清爽蓝色管理台), `compact` (紧凑中性管理台), `spacious` (宽松简洁工作台). Themes share components; Element Plus is included and the styling is self-contained.
 5. Show the final target, stack, baseline and theme, marking defaults. Reuse explicit choices and authorization already supplied; ask only for consequential missing choices. Present a preview before a style decision when helpful.
 
-Read `scripts/scaffold.py --help` for the generator. Use `--preview` only for a separate disposable review directory: all three links show the same list/search/pagination/confirmation demo. The ordinary application contains only the selected theme and has no theme switcher. Open the preview and inspect desktop/narrow layouts before delivery when browser tools are available.
+Include the Vue UI dependency profile from [ui-workflow.md](ui-workflow.md) in authorized application setup. Bundled themes are starting candidates; for combined SDD setup, maintain the chosen reusable style in configured UI contracts and use existing Gate B for later UI changes, rather than introducing a theme Gate.
+
+Read `scripts/scaffold.py --help` for the generator. Use `--preview` only for a separate disposable review directory: all three links show the same list/search/pagination/confirmation demo. The ordinary application contains only the selected theme and has no theme switcher. Open the preview and inspect desktop/wide-screen layouts before delivery when browser tools are available; include narrow-screen checks only when explicitly required by the target viewport scope in [ui-workflow.md](ui-workflow.md).
 
 The generator reads bundled assets and validates options and the target before writing; it refuses a nonempty target. It does not write SDD configuration. For a combined application + SDD request, preflight both targets first, generate the application, then use `sdd.py init` for SDD writes; report any partial failure accurately. Keep the application root distinct from configured SDD/OpenSpec artifact target directories.
 

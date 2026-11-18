@@ -42,6 +42,10 @@ artifacts:
       name/version, purpose, necessity, runtime/config/deployment/permission/cost
       impact and verification; write None when unchanged. Keep this disclosure even
       when design_required is false, and include key changes in the review summary.
+      In UI-enabled projects classify UI impact in extensions.ui. Follow the
+      installed SDD ui-workflow reference: reuse current UI contracts, bind viewable
+      previews for new pages/major interactions/shared styles, and plan UI evidence.
+      UI previews support Design, not a sixth artifact or separate Gate.
     requires:
       - contract-impact
 
@@ -54,6 +58,12 @@ artifacts:
       every checkbox an inline Verify condition. Gate B in contract-impact.md approves
       this plan with the contracts and Design; create no separate implementation Gate. Archive
       is a workflow action, not a tracked task.
+      For UI changes update approved UI contracts before implementation and include
+      visual/interaction/accessibility and relevant performance verification within
+      the declared viewport scope. UI design and acceptance default to desktop/wide
+      screens; include narrow-screen/responsive checks only when explicitly required
+      by the user, approved requirements or current UI contract. Unrequested narrow
+      checks are not verification gaps or Gate blockers.
     requires:
       - design
 
@@ -67,6 +77,8 @@ artifacts:
       reference. Keep Gate C archive review and delivery references here. Preserve local
       failed/blocked results; record separate online manual EVs and explicit human
       acceptance in archive_review.accepted_exceptions before substituting local checks.
+      For UI changes record actual UI evidence against the Gate B preview and current
+      UI contracts; build success alone does not prove visual or UX consistency.
     requires:
       - tasks
 

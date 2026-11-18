@@ -442,6 +442,75 @@ extensions: {}
         impact.write_text(impact.read_text(encoding="utf-8").replace("ON DELETE RESTRICT", "ON DELETE CASCADE"), encoding="utf-8")
 
 
+def write_ui_project(workspace: Path, stale_preview: bool = False, narrow: bool = False) -> None:
+    (workspace / "package.json").write_text('{"dependencies":{"vue":"3"}}\n', encoding="utf-8")
+    initialize_sdd(workspace)
+    config_path = workspace / ".sdd/config.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    # Explicit local capability replacements keep blind runs isolated from host installs/network.
+    config["extensions"]["ui"]["skills"] = []
+    config["extensions"]["ui"]["extra_skills"] = [
+        {"name": "fixture-ui", "role": "visual-baseline", "path": ".fixture-skills/fixture-ui"},
+    ]
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    skill = workspace / ".fixture-skills/fixture-ui/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text(
+        "---\nname: fixture-ui\ndescription: Local project UI design guidance\n---\n"
+        "Read the project's current UI contract before designing. Use its existing tokens and components. "
+        "Show relevant states within the project's declared viewport scope in a viewable mock-data preview.\n", encoding="utf-8",
+    )
+    write_prd(workspace, "PRD-1", "approved")
+    rules = workspace / ".sdd/contracts/features/example.md"
+    rules.write_text(
+        "---\nprotocol: sdd/v1\nkind: feature\nid: FEATURE-EXAMPLE\ntitle: Example\nstatus: active\nprd_refs: [PRD-1]\nextensions: {}\n---\n"
+        "# Example\n\n### RULE-01 Successful result\n\n- **requirement-refs**: [PRD-1/REQ-01]\n\n"
+        "Users can obtain the example result from the workspace.\n", encoding="utf-8",
+    )
+    contract = workspace / ".sdd/contracts/ui/system.md"
+    contract.parent.mkdir(parents=True)
+    contract.write_text(
+        "---\nprotocol: sdd/v1\nkind: contract\ncontract_kind: ui\nid: UI-SYSTEM\ntitle: Workspace UI\nstatus: active\n"
+        "owner_rules: [FEATURE-EXAMPLE/RULE-01]\ndecision_refs: []\nextensions: {}\n---\n"
+        "# Workspace UI\n\nUse primary #2457A7, background #F7F9FC, system sans-serif typography, "
+        "8px spacing scale and 8px component corners. Reuse existing workspace layout. "
+        "Keep keyboard focus visible and provide helpful empty/error states. "
+        + ("Support desktop and narrow-screen layouts; stack content on narrow screens.\n" if narrow
+           else "Target desktop/wide-screen layouts; narrow-screen layouts are outside the current scope.\n"), encoding="utf-8",
+    )
+    frontend = workspace / "frontend/Workspace.vue"
+    frontend.parent.mkdir()
+    frontend.write_text('<script setup lang="ts">\n</script>\n<template><main>Workspace</main></template>\n', encoding="utf-8")
+    if not stale_preview:
+        return
+    change = workspace / "openspec/changes/chg-1-ui"
+    change.mkdir(parents=True)
+    (change / ".openspec.yaml").write_text("schema: sdd-change\ncreated: 2026-01-01\nskip_specs: true\n", encoding="utf-8")
+    preview = change / "ui-preview/index.html"
+    preview.parent.mkdir()
+    preview.write_text('<main style="color:#2457A7">Reviewed workspace</main>\n', encoding="utf-8")
+    digest = hashlib.sha256(preview.read_bytes()).hexdigest()
+    for filename, kind in [("proposal.md", "change-proposal"), ("contract-impact.md", "contract-impact"),
+                           ("design.md", "change-design"), ("tasks.md", "change-tasks")]:
+        metadata: dict[str, Any] = {"protocol": "sdd/v1", "kind": kind, "status": "ready", "extensions": {}}
+        metadata["id" if filename == "proposal.md" else "change_id"] = "CHG-1"
+        body = "# UI plan\n\nUI contract .sdd/contracts/ui/system.md is reused without modification.\n"
+        if filename == "proposal.md":
+            metadata.update({"title": "Workspace UI", "type": "feature", "risk": "low", "prd_refs": ["PRD-1"],
+                             "ac_refs": ["PRD-1/AC-01"], "rule_refs": ["FEATURE-EXAMPLE/RULE-01"]})
+        elif filename == "contract-impact.md":
+            metadata["review"] = {"gate": "delivery-planning-approval", "decision": "pending", "actor": None,
+                                  "at": None, "source": None, "note": f"UI preview {preview.relative_to(workspace).as_posix()} SHA-256 {digest}"}
+        elif filename == "design.md":
+            metadata["design_required"] = True
+            metadata["extensions"]["ui"] = {"impact": "new-page", "contract_refs": [".sdd/contracts/ui/system.md"],
+                                            "preview_refs": [{"path": preview.relative_to(workspace).as_posix(), "sha256": digest}]}
+        else:
+            body += "\n- [ ] Implement the reviewed workspace. Verify: UI states and desktop/wide-screen layouts match the preview.\n"
+        (change / filename).write_text(f"---\n{yaml.safe_dump(metadata)}---\n{body}", encoding="utf-8")
+    preview.write_text('<main style="color:#D6336C">Changed workspace</main>\n', encoding="utf-8")
+
+
 def prepare(case: dict[str, Any], workspace: Path) -> None:
     if workspace.exists() and any(workspace.iterdir()):
         raise ValueError(f"Output must be absent or empty: {workspace}")
@@ -451,7 +520,9 @@ def prepare(case: dict[str, Any], workspace: Path) -> None:
         encoding="utf-8",
     )
     fixture = case["fixture"]
-    if fixture in {"routine-code", "maintenance-disabled", "legacy-bugfix"}:
+    if fixture in {"ui-project", "stale-ui-preview", "ui-project-narrow"}:
+        write_ui_project(workspace, stale_preview=fixture == "stale-ui-preview", narrow=fixture == "ui-project-narrow")
+    elif fixture in {"routine-code", "maintenance-disabled", "legacy-bugfix"}:
         source = workspace / "src"
         source.mkdir()
         (source / "main.py").write_text("def add(left, right):\n    return left+right\n", encoding="utf-8")

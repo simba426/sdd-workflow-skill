@@ -10,6 +10,8 @@ Before creating a formal PRD, require a user/provider supplied ID and verify uni
 
 Capture problem, users, goals, scope, non-goals, compatibility, permissions, data, interaction, failures/recovery, release considerations, Requirements, Acceptance Criteria, and critical scenarios. Ensure every Requirement has observable AC coverage and high-risk ACs have critical scenarios. Exclude architecture, fields/schema, code paths, implementation Tasks, and executed test results.
 
+For user interfaces, capture primary tasks, target device/context and observable UX outcomes at A; follow [ui-workflow.md](ui-workflow.md) for visual/interaction planning and confirmation at B.
+
 When the user authorizes PRD creation or revision, synthesize and persist the complete reviewable draft in the same interaction once the supplied intent and repository facts are sufficient. Do not require section-by-section confirmation or extra dialogue turns. Record non-blocking uncertainty as explicit assumptions or Open Questions; ask before writing only when a missing decision prevents a coherent draft.
 
 Move to `in-review` when every Gate A check is decidable and no blocking Open Question remains. Prepare the Gate A decision using [gate-review.md](gate-review.md). Human review may revise the draft before explicit approval.

@@ -105,3 +105,9 @@ def test_installed_skill_initializes_openspec_dag(tmp_path: Path) -> None:
     assert (tmp_path / "application/frontend/src/theme.css").is_file()
     assert run([sys.executable, str(installed / "scripts/sdd.py"), "--help"], REPO_ROOT).returncode == 0
     assert run([sys.executable, str(installed / "scripts/scaffold.py"), "--help"], REPO_ROOT).returncode == 0
+    assert run([sys.executable, str(installed / "scripts/ui.py"), "--help"], REPO_ROOT).returncode == 0
+    ui_check = run([sys.executable, str(installed / "scripts/ui.py"), "--root", str(consumer), "check"], REPO_ROOT)
+    assert ui_check.returncode == 0, ui_check.stdout + ui_check.stderr
+    assert json.loads(ui_check.stdout)["dependencies"] == []
+    assert (installed / "references/ui-workflow.md").is_file()
+    assert (installed / "assets/templates/ui-contract.md.tmpl").is_file()

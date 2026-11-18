@@ -51,6 +51,7 @@ extensions: {}
 ## Delivery Planning Approval Scope
 
 - **Design**: `design.md` — <方案、取舍、依赖/工具及其影响>
+- **UI (when affected)**: <UI 契约变化、Design 中可查看方案及全部影响决策的预览文件，与其余规划一起批准；不适用时删除此项>
 - **Tasks**: `tasks.md` — <实施顺序、验证、发布与回滚>
 - Gate B 一次批准本文件中的契约变化及关联 Design / Tasks 的实施范围；批准记录与三份文件的审阅指纹保存在 `review`，不再单独审批实施授权。
 

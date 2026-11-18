@@ -86,9 +86,46 @@
         "commands": {"type": "object", "additionalProperties": {"$ref": "#/$defs/verificationCommand"}}
       }
     },
-    "extensions": {"type": "object"}
+    "extensions": {
+      "type": "object",
+      "properties": {"ui": {"$ref": "#/$defs/uiProfile"}}
+    }
   },
   "$defs": {
+    "uiProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "stack", "skills", "extra_skills"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "stack": {"enum": ["none", "design", "vue", "react"]},
+        "contract_kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "skills": {
+          "type": "array", "uniqueItems": true,
+          "items": {"enum": ["ui-ux-pro-max", "frontend-design", "vue-best-practices", "vercel-react-best-practices"]}
+        },
+        "extra_skills": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "role", "path"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "role": {"enum": ["design-reference", "visual-baseline", "implementation", "review"]},
+              "path": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"enabled": {"const": true}}}, "then": {
+          "required": ["contract_kind"], "properties": {"stack": {"enum": ["design", "vue", "react"]}}
+        }},
+        {"if": {"properties": {"enabled": {"const": false}}}, "then": {
+          "properties": {"stack": {"const": "none"}, "skills": {"maxItems": 0}, "extra_skills": {"maxItems": 0}}
+        }}
+      ]
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,

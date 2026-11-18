@@ -26,6 +26,16 @@ extensions: {}
 
 <只写理解方案所需的当前技术状态和约束；产品动机引用 Proposal。>
 
+## UI Design (when affected)
+
+<UI-enabled 项目在 extensions.ui 声明 impact、contract_refs、preview_refs；无影响用 impact: none 和 reason。遵循 references/ui-workflow.md。>
+
+- **Current foundation / reuse**: <现有 UI 契约、共享组件及复用规则>
+- **Proposed direction and rationale**: <选定方案、取舍、通用规则变化与局部例外；精确规范变化引用 Contract Impact>
+- **Viewable previews**: <入口、支持文件及 SHA-256 在 extensions.ui.preview_refs；新页面/主要交互/共享风格变化必需>
+- **States and viewports**: <相关加载、空、错误、成功、权限状态；默认桌面/宽屏，明确要求时才加入窄屏，并注明范围来源>
+- **Verification plan**: <目标视口内的实际 UI、键盘、所需响应式、可访问性及适用性能检查，引用 Tasks>
+
 ## Decisions
 
 ### Decision 1：<Title>

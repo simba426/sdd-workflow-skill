@@ -6,6 +6,8 @@ Use stable `EV-NN` entries. For each critical AC and Rule record scenario/entry,
 
 Compute the verification plan from Change type/risk, affected contract validators, and configured commands. Display commands before running them. Record failures faithfully; do not convert them to passes because a fix seems obvious.
 
+For affected UI, include the actual visual, state/interaction, required viewport/responsive, keyboard/accessibility and relevant performance evidence from [ui-workflow.md](ui-workflow.md). That reference defines the default desktop/wide-screen scope and when narrow-screen checks apply. Compare with B's reviewed design and current UI contracts; build success alone is insufficient. Apply the existing C policy and exception rules without another UI acceptance Gate.
+
 ## Evaluate Gate C
 
 Require completed implementation, critical AC/Rule coverage, project guards, OpenSpec strict validation, no known contract/implementation drift, actual delivery references, and resolved or explicitly accepted verification blockers. Run:

@@ -56,6 +56,8 @@ extensions: {}
 
 ## Blockers and Accepted Exceptions
 
+> UI 变更使用上述 EV 记录实际页面版本、目标视口/状态、与 Gate B 预览及 UI 契约的对比、关键交互/键盘/可访问性和适用性能结果；默认仅验收桌面/宽屏，明确要求时才加入窄屏，未要求的窄屏检查不记为验证缺口；构建通过不能替代 UI 验证。无 UI 影响时删除本提示。
+
 | Evidence | Blocker or exception | Owner | Unblock / acceptance condition | Decision ref |
 |---|---|---|---|---|
 | <EV-ID> | <description; none 时写“无”> | <owner> | <condition> | <ref> |
