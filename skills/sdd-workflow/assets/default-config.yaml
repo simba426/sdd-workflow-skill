@@ -44,4 +44,12 @@ openspec:
 verification:
   commands: {}
 
+# extensions.verification is optional and is not created by init.
+# It records project verification skills; it does not run them and does not replace verification.commands.
+# extensions:
+#   verification:
+#     agent_skills:
+#       - name: verify-app
+#         path: .cursor/skills/verify-app/SKILL.md
+#         covers: [ui]
 extensions: {}

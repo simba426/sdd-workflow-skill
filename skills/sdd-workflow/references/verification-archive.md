@@ -6,6 +6,8 @@ Use stable `EV-NN` entries. For each critical AC and Rule record scenario/entry,
 
 Compute the verification plan from Change type/risk, affected contract validators, and configured commands. Display commands before running them. Record failures faithfully; do not convert them to passes because a fix seems obvious.
 
+When `extensions.verification.agent_skills` lists a project verification skill, one run of that skill may be one `EV-NN`. Set **Entry** to the skill path, record the drive steps as the command or procedure, and keep the transcript or screenshots as the output reference. The entry uses the same Evidence fields as any other EV. It does not replace a failing automated check, does not create another evidence artifact, and is omitted when the extension is absent. `sdd.py` checks the extension's shape and does not run the skill.
+
 For affected UI, include the actual visual, state/interaction, required viewport/responsive, keyboard/accessibility and relevant performance evidence from [ui-workflow.md](ui-workflow.md). That reference defines the default desktop/wide-screen scope and when narrow-screen checks apply. Compare with B's reviewed design and current UI contracts; build success alone is insufficient. Apply the existing C policy and exception rules without another UI acceptance Gate.
 
 ## Evaluate Gate C

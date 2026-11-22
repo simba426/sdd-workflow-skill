@@ -1,6 +1,6 @@
 # SDD Workflow Skill
 
-面向 Codex 的通用 Spec-driven Development（SDD）工作流 Skill。它用可持久化的 PRD、稳定契约、OpenSpec Change 和验证证据代替不可追溯的临时计划，让新需求、功能迭代、Bugfix 与工程变更都能从产品意图追溯到最终交付。
+面向 Codex 与 Cursor 的通用 Spec-driven Development（SDD）工作流 Skill。它用可持久化的 PRD、稳定契约、OpenSpec Change 和验证证据代替不可追溯的临时计划，让新需求、功能迭代、Bugfix 与工程变更都能从产品意图追溯到最终交付。
 
 日常代码维护在项目策略允许时直接修改和验证，不生成 PRD/CHG。新项目还可以选择 Vue/FastAPI 应用模板与三种 UI 主题；已有项目仅初始化 SDD 时保持既有代码和技术栈。
 
@@ -22,6 +22,7 @@ OpenSpec Change：Proposal → Contract Impact → Design → Tasks → Evidence
 - [工作原理](#工作原理)
 - [环境要求](#环境要求)
 - [安装](#安装)
+- [可选：pstack](#可选pstack)
 - [快速开始](#快速开始)
 - [初始化新项目](#初始化新项目)
 - [接入已有项目](#接入已有项目)
@@ -84,7 +85,7 @@ proposal → contract-impact → design → tasks → evidence
 
 - Python 3.11+
 - OpenSpec CLI 1.14.1
-- Codex Skills 支持
+- Codex 或 Cursor 的 Skills 支持
 - Git，且建议配置 `user.name` 和 `user.email`
 
 有 UI 的项目在引入 SDD 时检查 UI UX Pro Max、Anthropic Frontend Design，以及对应框架的 Vue Best Practices 或 Vercel React Best Practices。所需安装纳入现有初始化授权，保留已有 Skill；纯后端不需要这些依赖。
@@ -144,7 +145,47 @@ test ! -e "$target" || { echo "Target already exists: $target" >&2; exit 1; }
 cp -R skills/sdd-workflow "$target"
 ```
 
-安装流程会在目标已存在时停止，避免静默覆盖个人 Skill。重新启动 Codex 或在下一轮对话中确认 Skill 已被发现。
+安装流程会在目标已存在时停止，避免静默覆盖个人 Skill。重新启动宿主或在下一轮对话中确认 Skill 已被发现。
+
+Cursor 使用项目或用户 Skill 目录，同样在目标已存在时停止：
+
+```bash
+target=".cursor/skills/sdd-workflow"   # 或 "$HOME/.cursor/skills/sdd-workflow"
+test ! -e "$target" || { echo "Target already exists: $target" >&2; exit 1; }
+mkdir -p "$(dirname "$target")"
+cp -R skills/sdd-workflow "$target"
+```
+
+```powershell
+$target = Join-Path (Get-Location) ".cursor\skills\sdd-workflow"
+if (Test-Path $target) { throw "目标已存在，请先明确升级策略：$target" }
+New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+Copy-Item -Recurse "skills\sdd-workflow" $target
+```
+
+用户级目录把 `$target` 换成 `Join-Path $HOME ".cursor\skills\sdd-workflow"`。安装后在下一轮对话中使用，或直接阅读该目录中的 `SKILL.md`。
+
+## 可选：pstack
+
+`skills/sdd-pstack` 是单独安装的胶水 Skill。它在 `sdd-workflow` 已经允许的步骤里选择 pstack 的工程方法，不拥有 PRD、契约、Gate 或 Evidence，也不增加审批点。未安装时，原有 SDD 流程不变。
+
+pstack 本体来自 [cursor/plugins 的 pstack 目录](https://github.com/cursor/plugins/tree/main/pstack)。除 `setup-pstack` 外，当前上游 Skill 都设置 `disable-model-invocation: true`，描述匹配不会自动加载它们。另一个账号里的安装，包括 Grok Bot 账号，不能当作本机 IDE 已安装。
+
+Cursor：
+
+```text
+/add-plugin pstack
+```
+
+然后把 `skills/sdd-pstack` 复制到 `.cursor/skills/sdd-pstack` 或 `~/.cursor/skills/sdd-pstack`，目标已存在则停止。需要某个 pstack 方法时使用 `/<skill>`；斜杠命令不可用时，阅读已安装插件中的 `skills/<name>/SKILL.md`，不要写死插件缓存哈希。
+
+Codex 没有上游插件安装命令。把需要的 `pstack/skills/<name>` 复制到 `$CODEX_HOME/skills/<name>`（默认 `~/.codex/skills/<name>`），目标已存在则停止，并在使用前阅读其中的 `SKILL.md`。胶水 Skill 同样复制到 `$CODEX_HOME/skills/sdd-pstack`。
+
+项目验证技能、中/高风险对抗审阅和独立并行任务组的记录方式写在胶水 Skill 与 `sdd-workflow` 的现有 artifact 中。`extensions.verification.agent_skills` 可选；默认配置仍是 `extensions: {}`。`ui.py` 的 `--skills-root` 必须写在 `check` 或 `install` 之前，显式根会替换 Codex 与 `~/.agents/skills` 默认值。Cursor 目录示例：
+
+```text
+python <skill-dir>/scripts/ui.py --root <repo> --ui-stack <stack> --skills-root .cursor/skills --skills-root ~/.cursor/skills check
+```
 
 ## 快速开始
 
@@ -609,6 +650,10 @@ skills/sdd-workflow/
     ├── schemas/
     ├── openspec/
     └── templates/
+
+skills/sdd-pstack/            # 可选胶水 Skill，不参与 SDD 真源
+├── SKILL.md
+└── agents/openai.yaml
 
 tests/sdd_workflow/
 ├── test_cli_e2e.py

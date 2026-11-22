@@ -26,6 +26,11 @@ def test_installed_skill_initializes_openspec_dag(tmp_path: Path) -> None:
     validator = Path.home() / ".codex/skills/.system/skill-creator/scripts/quick_validate.py"
     skill_validation = run([sys.executable, str(validator), str(installed)], REPO_ROOT)
     assert skill_validation.returncode == 0, skill_validation.stdout + skill_validation.stderr
+    glue = tmp_path / "codex-home" / "skills" / "sdd-pstack"
+    assert not glue.exists()
+    shutil.copytree(REPO_ROOT / "skills" / "sdd-pstack", glue)
+    glue_validation = run([sys.executable, str(validator), str(glue)], REPO_ROOT)
+    assert glue_validation.returncode == 0, glue_validation.stdout + glue_validation.stderr
     consumer = tmp_path / "consumer"
     consumer.mkdir()
 

@@ -21,6 +21,8 @@ Inspect Git state and preserve unrelated user changes. Stop when target files ov
 
 Group only adjacent Tasks sharing one verification closure. Keep the final integrated verification for the verification route.
 
+The default remains one sequential group. A section 2 group may run concurrently with other section 2 groups only when each is marked exactly `Parallel: independent` and lists every path it may write in `Files`, including lockfiles, shared config, generated code, and migrations. `sdd.py` rejects a marker outside section 2, a `Files` list without that marker, and overlapping `Files`. Unmarked groups stay sequential and do not run in the same wave as a parallel group. Section 1 finishes before any implementation group and is never parallel. A worker that needs a path outside its `Files` stops. After parallel groups finish, run every group's Verify and section 4 on the merged tree before marking checkboxes. Adding or changing the marker changes Tasks, so renew Gate B before applying that split.
+
 Stop and return to PRD when the work changes business intent or ACs. Restoring already required behavior does not itself require a new PRD. Stop and revise Contract Impact plus repeat Gate B when an undeclared current-contract impact appears. Do not use an internal/Plan Mode checklist as a replacement for `tasks.md`.
 
 Completion criterion: the completed group has reviewed current-contract changes, matching implementation/tests, recorded verification, and no silent scope expansion.

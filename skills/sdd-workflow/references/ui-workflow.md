@@ -12,7 +12,13 @@ Use `scripts/ui.py --help`. Before SDD config exists, run:
 python <skill-dir>/scripts/ui.py --root <repo> --ui-stack auto check
 ```
 
-The helper searches the host's Codex and shared agent Skill directories. Repeat `--skills-root <directory>` to select an explicit search set, including for isolated installation tests; explicit roots replace host defaults. Host catalog/plugin locations outside these directories should be passed explicitly or mapped as extras.
+The helper searches the host's Codex skill directory (`$CODEX_HOME/skills` or `~/.codex/skills`) and `~/.agents/skills`. It does not search Cursor skill directories unless they are passed explicitly. Repeat `--skills-root <directory>` before the `check` or `install` subcommand; explicit roots replace those defaults, and each path is resolved from the process working directory. On Cursor, pass absolute paths or run from the repository root:
+
+```text
+python <skill-dir>/scripts/ui.py --root <repo> --ui-stack <stack> --skills-root .cursor/skills --skills-root ~/.cursor/skills check
+```
+
+`--dest` is the install directory (`install --dest <host-skills-dir>`), not a substitute for `--skills-root`. A flag placed after `check` or `install` is rejected. Host catalog and plugin cache locations outside these directories should be passed explicitly or mapped as extras. Plugin install does not prove that a skill exists in another host or account.
 
 Present missing dependencies, their upstream sources, host installation destination and purpose in the existing initialization/migration recommendation. Initialization authorization covering these dependencies permits their installation without another Gate or repeated confirmation. An explicitly SDD-only/artifact-only request does not authorize host Skill installation. For an authorized setup run:
 

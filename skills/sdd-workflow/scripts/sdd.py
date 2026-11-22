@@ -406,6 +406,7 @@ def validate_project(root: Path, config: dict[str, Any]) -> list[Finding]:
             for task in CHECKBOX.findall(artifact.body):
                 if "Verify:" not in task and "验证：" not in task:
                     findings.append(Finding("TASK_VERIFY_MISSING", "error", "Every task checkbox requires an inline Verify condition", rel, task[:80]))
+            findings.extend(validate_parallel_groups(artifact.body, rel))
 
         if artifact.kind == "contract-impact":
             for contract in config["contracts"].get("kinds", []):
@@ -793,6 +794,198 @@ def migration_verify_source(args: argparse.Namespace) -> int:
             changed.append({"source": item["source"], "expected": item["sha256"], "actual": actual})
     write_json({"valid": not changed, "changed": changed}, None)
     return 1 if changed else 0
+
+
+def validate_parallel_groups(body: str, artifact: str) -> list[Finding]:
+    """Reject independent task groups that are unmarked, misplaced, or able to write the same path."""
+    cleaned = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    section: str | None = None
+    group: dict[str, Any] | None = None
+    groups: list[dict[str, Any]] = []
+    findings: list[Finding] = []
+
+    def close_group() -> None:
+        nonlocal group
+        if group is not None and (group["parallel"] or group["files"] is not None):
+            groups.append(group)
+        group = None
+
+    for line in cleaned.splitlines():
+        heading = re.match(r"^##\s+(\d+)\b", line)
+        if heading:
+            close_group()
+            section = heading.group(1)
+            continue
+        subheading = re.match(r"^###\s+(.+?)\s*$", line)
+        if subheading:
+            close_group()
+            group = {"heading": subheading.group(1).strip(), "section": section, "parallel": False, "files": None}
+            continue
+        if re.match(r"^[ \t]*-[ \t]+Parallel:[ \t]*independent[ \t]*$", line):
+            if group is None or group["parallel"]:
+                findings.append(Finding(
+                    "TASK_PARALLEL_MALFORMED", "error",
+                    "Parallel: independent belongs once under a level-3 task group", artifact, line.strip()[:80],
+                ))
+            else:
+                group["parallel"] = True
+            continue
+        files_line = re.match(r"^[ \t]*-[ \t]+Files:[ \t]*(.*)$", line)
+        if files_line:
+            if group is None or group["files"] is not None:
+                findings.append(Finding(
+                    "TASK_PARALLEL_MALFORMED", "error",
+                    "Files belongs once under the parallel task group it authorizes", artifact, line.strip()[:80],
+                ))
+            else:
+                group["files"] = _task_file_patterns(files_line.group(1))
+    close_group()
+
+    valid: list[dict[str, Any]] = []
+    for item in groups:
+        heading = str(item["heading"])
+        if item["files"] is not None and not item["parallel"]:
+            findings.append(Finding("TASK_PARALLEL_MALFORMED", "error", "A Files list requires Parallel: independent", artifact, heading))
+            continue
+        if not item["parallel"]:
+            continue
+        if item["section"] != "2":
+            findings.append(Finding(
+                "TASK_PARALLEL_FORBIDDEN", "error",
+                "Parallel groups are allowed only under the section 2 implementation heading", artifact, heading,
+            ))
+            continue
+        patterns = item["files"] if isinstance(item["files"], list) else []
+        normalized: list[str] = []
+        invalid = False
+        for pattern in patterns:
+            try:
+                normalized.append(normalize_task_glob(pattern))
+            except ValueError:
+                findings.append(Finding(
+                    "TASK_PARALLEL_MALFORMED", "error",
+                    "Parallel Files entries must be repository-relative globs without '..'", artifact, pattern,
+                ))
+                invalid = True
+        if invalid or not normalized:
+            if not patterns:
+                findings.append(Finding("TASK_PARALLEL_MALFORMED", "error", "A parallel group requires a Files list", artifact, heading))
+            continue
+        item["normalized"] = normalized
+        valid.append(item)
+
+    for left, right in itertools_pairs(valid):
+        for left_pattern in left["normalized"]:
+            for right_pattern in right["normalized"]:
+                if task_globs_overlap(left_pattern, right_pattern):
+                    findings.append(Finding(
+                        "TASK_PARALLEL_OVERLAP", "error",
+                        "Parallel groups must have disjoint Files", artifact,
+                        f"{left['heading']} [{left_pattern}] / {right['heading']} [{right_pattern}]",
+                    ))
+    return findings
+
+
+def _task_file_patterns(text: str) -> list[str]:
+    quoted = re.findall(r"`([^`]+)`", text)
+    parts = quoted if quoted else text.split(",")
+    return [part.strip().strip("'\"") for part in parts if part.strip().strip("'\"")]
+
+
+def normalize_task_glob(pattern: str) -> str:
+    text = pattern.strip().replace("\\", "/")
+    if text.startswith("/") or re.match(r"^[A-Za-z]:", text):
+        raise ValueError(pattern)
+    while text.startswith("./"):
+        text = text[2:]
+    text = text.strip("/")
+    parts = [part for part in text.split("/") if part]
+    if not parts or any(part in {".", ".."} for part in parts) or any(token in text for token in "{}!\n"):
+        raise ValueError(pattern)
+    return "/".join(parts)
+
+
+def task_globs_overlap(left: str, right: str) -> bool:
+    left_parts = left.split("/")
+    right_parts = right.split("/")
+
+    def rec(i: int, j: int) -> bool:
+        if i == len(left_parts) and j == len(right_parts):
+            return True
+        if i < len(left_parts) and left_parts[i] == "**" and rec(i + 1, j):
+            return True
+        if j < len(right_parts) and right_parts[j] == "**" and rec(i, j + 1):
+            return True
+        if i < len(left_parts) and j < len(right_parts):
+            if left_parts[i] == "**" and right_parts[j] != "**":
+                return rec(i, j + 1)
+            if right_parts[j] == "**" and left_parts[i] != "**":
+                return rec(i + 1, j)
+            if left_parts[i] != "**" and _segment_globs_overlap(left_parts[i], right_parts[j]) and rec(i + 1, j + 1):
+                return True
+        return False
+
+    return rec(0, 0)
+
+
+def _segment_globs_overlap(left: str, right: str) -> bool:
+    if "[" in left + right or "]" in left + right:
+        return True
+    memo: dict[tuple[int, int], bool] = {}
+    visiting: set[tuple[int, int]] = set()
+
+    def rec(i: int, j: int) -> bool:
+        key = (i, j)
+        if key in memo:
+            return memo[key]
+        if key in visiting:
+            return False
+        visiting.add(key)
+        if i == len(left) and j == len(right):
+            memo[key] = True
+            visiting.remove(key)
+            return True
+        result = False
+        if i < len(left) and left[i] == "*" and rec(i + 1, j):
+            result = True
+        elif j < len(right) and right[j] == "*" and rec(i, j + 1):
+            result = True
+        elif i < len(left) and j < len(right):
+            left_step = _glob_step(left, i)
+            right_step = _glob_step(right, j)
+            if left_step[0] == "star" and right_step[0] == "any":
+                result = rec(i, right_step[1])
+            elif left_step[0] == "star" and right_step[0] == "lit":
+                result = rec(i, right_step[2])
+            elif right_step[0] == "star" and left_step[0] == "any":
+                result = rec(left_step[1], j)
+            elif right_step[0] == "star" and left_step[0] == "lit":
+                result = rec(left_step[2], j)
+            elif left_step[0] == "any" and right_step[0] == "any":
+                result = rec(left_step[1], right_step[1])
+            elif left_step[0] == "any" and right_step[0] == "lit":
+                result = rec(left_step[1], right_step[2])
+            elif right_step[0] == "any" and left_step[0] == "lit":
+                result = rec(left_step[2], right_step[1])
+            elif left_step[0] == "lit" and right_step[0] == "lit" and left_step[1] == right_step[1]:
+                result = rec(left_step[2], right_step[2])
+        memo[key] = result
+        visiting.remove(key)
+        return result
+
+    return rec(0, 0)
+
+
+def _glob_step(pattern: str, index: int) -> tuple[Any, ...]:
+    if pattern[index] == "*":
+        return ("star", index)
+    if pattern[index] == "?":
+        return ("any", index + 1)
+    return ("lit", pattern[index], index + 1)
+
+
+def itertools_pairs(items: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    return [(items[index], items[later]) for index in range(len(items)) for later in range(index + 1, len(items))]
 
 
 def matches_glob(path: str, pattern: str) -> bool:

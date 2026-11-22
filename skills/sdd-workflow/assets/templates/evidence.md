@@ -27,6 +27,8 @@ extensions: {}
 |---|---|---|---|
 | `<PRD-ID>/AC-NN` or allowed source | `<feature-id>/RULE-NN` | `EV-01` | pending/passed/failed/blocked |
 
+<!-- 可选：extensions.verification.agent_skills 中的技能运行也使用 EV 条目。Entry 写技能路径；失败的自动检查保持 failed。 -->
+
 ## Automated Evidence
 
 ### EV-01：<Stable Scenario Name>

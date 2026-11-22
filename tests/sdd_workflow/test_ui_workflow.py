@@ -88,6 +88,33 @@ def test_explicit_skill_roots_isolate_host_discovery(tmp_path):
     assert not selected.exists()
 
 
+def test_skills_root_before_check_replaces_host_defaults(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
+    write_skill(tmp_path / "codex-home" / "skills" / "frontend-design", "frontend-design")
+    chosen = tmp_path / "cursor-skills"
+    write_skill(chosen / "frontend-design", "frontend-design")
+    other = tmp_path / "other-skills"
+    other.mkdir()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    result = subprocess.run(
+        [sys.executable, str(SCRIPTS / "ui.py"), "--root", str(repo), "--ui-stack", "design",
+         "--skills-root", str(chosen), "--skills-root", str(other), "check"],
+        check=False, capture_output=True, text=True,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    frontend = next(item for item in json.loads(result.stdout)["dependencies"] if item["name"] == "frontend-design")
+    assert frontend["state"] == "available"
+    assert frontend["path"] == str((chosen / "frontend-design").resolve())
+    rejected = subprocess.run(
+        [sys.executable, str(SCRIPTS / "ui.py"), "--root", str(repo), "--ui-stack", "none", "check",
+         "--skills-root", str(chosen)],
+        check=False, capture_output=True, text=True,
+    )
+    assert rejected.returncode == 2
+    assert "unrecognized arguments" in rejected.stderr
+
+
 def test_incomplete_and_wrong_name_installations_are_not_available(tmp_path):
     path = tmp_path / "ui-ux-pro-max"
     write_skill(path, "ui-ux-pro-max")

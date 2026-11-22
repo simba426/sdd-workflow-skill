@@ -55,6 +55,9 @@ extensions: {}
 |---|---|---|---|
 | <risk> | <impact> | <mitigation> | <evidence plan> |
 
+<!-- 可选。只有实际执行过的对抗审阅才保留下一行；未审阅则删除整行，不构成 Gate 缺口。 -->
+<!-- - **Adversarial review**: <reviewer/tool, date, each verified finding citing AC/RULE, or "no verified findings"> -->
+
 ## Migration and Rollback
 
 - **Migration**: <none or approach>

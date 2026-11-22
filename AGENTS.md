@@ -1,10 +1,11 @@
 # AGENTS — SDD Workflow Skill
 
-本仓库只维护通用 `sdd-workflow` Skill，不承载任何业务项目的稳定契约或迁移结果。
+本仓库维护通用 `sdd-workflow` Skill，以及可选的 `sdd-pstack` 胶水 Skill。不承载任何业务项目的稳定契约或迁移结果。
 
 ## 修改边界
 
 - `skills/sdd-workflow/` 是可安装产物；保持项目无关，不写入业务仓库路径、真实 PRD/CHG/MIG 编号或组织规则。
+- `skills/sdd-pstack/` 只在已安装 pstack 时选择工程方法。它不拥有 PRD、契约、Gate 或 Evidence，不写入业务路径或真实编号。
 - `tests/sdd_workflow/` 是确定性测试与 blind Forward Test 基建；隐藏 oracle 不得进入 agent prompt。
 - 行为变化必须同时更新对应测试；安全 case 必须 100% 通过。
 - OpenSpec 只承载 Change 交付记录，禁止生成第二份稳定契约真源。
@@ -15,6 +16,7 @@
 python -m ruff check skills/sdd-workflow/scripts/sdd.py tests/sdd_workflow
 python -m pytest tests/sdd_workflow -q
 python C:\Users\XZN1WX\.codex\skills\.system\skill-creator\scripts\quick_validate.py skills/sdd-workflow
+python C:\Users\XZN1WX\.codex\skills\.system\skill-creator\scripts\quick_validate.py skills/sdd-pstack
 ```
 
 安装验证必须使用隔离目标，确认目标不存在后再复制 `skills/sdd-workflow`，并至少验证 Skill schema、CLI、Greenfield 初始化和 OpenSpec `sdd-change` schema。

@@ -22,6 +22,14 @@ extensions: {}
 - [ ] 2.1 <实现一个内聚行为及其测试> Verify: <focused command and expected result>
 - [ ] 2.2 <实现下一个内聚行为及其测试> Verify: <focused command and expected result>
 
+<!-- 可选并行分组，仅在本节使用。默认不标记，未标记的分组保持顺序执行。
+### Group 2.A: <可观察结果>
+- Parallel: independent
+- Files: `src/export/**`, `tests/export/**`
+- [ ] 2.A.1 <结果> Verify: <command and expected result>
+并行分组的 Files 不得重叠。第 1 节契约任务不能并行。增删该标记属于 Gate B 范围变化。
+-->
+
 ## 3. Derived Artifacts
 
 - [ ] 3.1 <从稳定契约重新生成或同步派生产物；不适用时删除本项> Verify: <drift or generation command>

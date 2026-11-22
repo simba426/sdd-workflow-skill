@@ -46,6 +46,9 @@ artifacts:
       installed SDD ui-workflow reference: reuse current UI contracts, bind viewable
       previews for new pages/major interactions/shared styles, and plan UI evidence.
       UI previews support Design, not a sixth artifact or separate Gate.
+      An adversarial review that was actually run records only verified findings
+      under Risks, each citing the AC or Rule it breaks, or states that it found
+      nothing. A review that was not run is valid and adds no Gate.
     requires:
       - contract-impact
 
@@ -64,6 +67,10 @@ artifacts:
       screens; include narrow-screen/responsive checks only when explicitly required
       by the user, approved requirements or current UI contract. Unrequested narrow
       checks are not verification gaps or Gate blockers.
+      Leave groups sequential unless a section 2 group is marked `Parallel: independent`
+      and lists every path it may write in `Files`. Those groups must have disjoint
+      Files. Section 1 is never parallel. Changing the marker after Gate B changes
+      the approved plan.
     requires:
       - design
 
@@ -89,5 +96,7 @@ apply:
   instruction: |
     Confirm the combined Gate B covers contracts, Design and Tasks before applying. Update reviewed current
     contracts before implementation, execute one adjacent task group at a time, and
-    record results in evidence.md. Stop on product-scope drift or undeclared contract
+    record results in evidence.md. Section 2 groups explicitly marked
+    `Parallel: independent` with disjoint Files may run concurrently after section 1;
+    any other group stays sequential. Stop on product-scope drift or undeclared contract
     impact. Never run spec sync or write stable contracts below openspec/specs/.

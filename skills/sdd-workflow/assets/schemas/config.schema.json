@@ -88,7 +88,10 @@
     },
     "extensions": {
       "type": "object",
-      "properties": {"ui": {"$ref": "#/$defs/uiProfile"}}
+      "properties": {
+        "ui": {"$ref": "#/$defs/uiProfile"},
+        "verification": {"$ref": "#/$defs/verificationExtension"}
+      }
     }
   },
   "$defs": {
@@ -147,6 +150,26 @@
         "owner_rule_key": {"type": "string", "minLength": 1},
         "validators": {"type": "array", "items": {"type": "string"}},
         "allow_multiple_owner_rules": {"type": "boolean"}
+      }
+    },
+    "verificationExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent_skills"],
+      "properties": {
+        "agent_skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "path"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "path": {"type": "string", "minLength": 1},
+              "covers": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
       }
     },
     "verificationCommand": {

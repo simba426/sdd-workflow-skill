@@ -68,6 +68,10 @@ Stop state advancement while still completing safe read-only checks when any con
 
 State the exact remediation instead of substituting defaults.
 
+## Optional pstack methods
+
+An installed `sdd-pstack` skill may choose engineering methods inside a step this skill already allows. It does not own PRDs, contracts, Gates, Tasks, or Evidence, and it adds no Gate. If that skill is absent, continue this workflow unchanged.
+
 ## Use deterministic resources
 
 - CLI: `scripts/sdd.py`; inspect `--help` instead of duplicating command syntax.
