@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD + pstack"
+  short_description: "Choose optional pstack methods inside SDD gates"
+  default_prompt: "Use $sdd-pstack with $sdd-workflow. Keep SDD artifacts, Gates, and Evidence as the only workflow authority."

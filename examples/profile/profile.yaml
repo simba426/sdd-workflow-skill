@@ -1,0 +1,12 @@
+schema_version: 1
+name: example
+language: en
+habits:
+  - when: always
+    file: habits/collaboration.md
+  - when: Debugging, diagnosing failures, performance investigation
+    file: habits/diagnosis.md
+# Optional: replace the bundled development standards copied into generated applications.
+# standards: standards/development.md
+# Optional: files that replace or add scaffold template files, by relative path.
+# scaffold_overlay: scaffold

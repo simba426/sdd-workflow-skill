@@ -1,0 +1,164 @@
+---
+protocol: sdd/v1
+kind: prd
+id: PRD-<id>
+title: <title>
+status: draft
+type: new-capability | behavior-change | replacement
+owner: <owner>
+reviewers: []
+created_at: <YYYY-MM-DD>
+updated_at: <YYYY-MM-DD>
+relations:
+  related: []
+  supersedes: []
+  superseded_by: null
+approval:
+  gate: product-approval
+  decision: pending
+  actor: null
+  at: null
+  source: null
+  note: null
+extensions: {}
+---
+
+# <PRD-ID>: <Title>
+
+> 描述产品意图与验收结果。技术设计、契约影响和实施任务由关联 Change 拥有。
+
+## 摘要
+
+<用一段话说明用户、问题、期望能力和业务结果。>
+
+## 问题与证据
+
+### 当前问题
+
+- <谁在什么情况下遇到什么问题>
+
+### 证据与影响
+
+- <频率、规模、风险、反馈或数据；未知时明确写“未知”>
+
+### 为什么现在处理
+
+- <时机、依赖或机会窗口>
+
+## 目标与成功指标
+
+### 目标
+
+1. <用户或业务结果>
+
+### 成功指标
+
+| 指标 | 当前值 | 目标值 | 观察窗口 |
+|---|---:|---:|---|
+| <metric> | <value/unknown> | <target> | <window> |
+
+## 用户、角色与权限
+
+| 角色 | 目标 | 允许行为 | 拒绝行为 |
+|---|---|---|---|
+| `<role>` | <goal> | <allowed> | <denied> |
+
+## 核心场景
+
+### 场景 1：<名称>
+
+- **角色**：<role>
+- **前置条件**：<conditions>
+- **入口或触发**：<entry/event>
+- **主流程**：<observable steps>
+- **结果**：<observable outcome>
+
+## 范围
+
+### In Scope
+
+- <本次必须交付>
+
+### Non-goals
+
+- <本次明确不做>
+
+### 兼容与替代
+
+- <既有行为保持、迁移或被替代的方式>
+
+## 规范性需求
+
+### REQ-01：<需求名称>
+
+系统必须 <可观察行为>。
+
+- **业务规则**：<rule>
+- **权限边界**：<allowed/denied>
+- **数据边界**：<ownership, retention, deletion, audit>
+- **异常行为**：<failure, duplicate, concurrency, timeout>
+
+## 交互契约
+
+> 非交互需求填写“不适用”及原因。
+
+### 主流程与反馈
+
+1. <action and immediate feedback>
+2. <final result and next action>
+
+### 状态矩阵
+
+| 状态 | 触发条件 | 用户可见内容 | 可执行动作 |
+|---|---|---|---|
+| Loading | <condition> | <feedback> | <action> |
+| Empty | <condition> | <feedback> | <action> |
+| Error | <condition> | <feedback> | <retry/back> |
+| Disabled | <condition> | <reason> | <action> |
+| Success | <condition> | <feedback> | <next> |
+
+### 可访问性与本地化
+
+- <keyboard, focus, labels, language, date/number format>
+
+## 边界与非功能要求
+
+| 类别 | 条件 | 预期行为或目标 |
+|---|---|---|
+| 边界值 | <condition> | <behavior> |
+| 重复与并发 | <condition> | <behavior> |
+| 外部依赖失败 | <condition> | <fallback/recovery> |
+| 安全与隐私 | <constraint> | <behavior> |
+| 性能与容量 | <constraint> | <target> |
+| 兼容与迁移 | <existing state> | <handling> |
+| 可观测性 | <signal> | <expected visibility> |
+
+## 验收条件
+
+### AC-01：<名称>
+
+- **GIVEN** <precondition>
+- **WHEN** <action/event>
+- **THEN** <observable result>
+- **AND** <optional additional result>
+
+## 关键测试场景
+
+| ID | 关联 AC | 类型 | 场景 | 预期 |
+|---|---|---|---|---|
+| TC-01 | AC-01 | 主路径 | <scenario> | <outcome> |
+| TC-02 | AC-01 | 权限/边界/失败 | <scenario> | <outcome> |
+
+## 发布与运营考虑
+
+- **灰度或开关**：<none or description>
+- **迁移**：<none or description>
+- **回滚后的用户影响**：<description>
+- **审计与监控**：<description>
+- **用户沟通**：<none or description>
+
+## Open Questions
+
+| 问题 | 是否阻塞批准 | 负责人 | 目标日期 |
+|---|---|---|---|
+| <question; none 时写“无”> | yes/no | <owner> | <date> |

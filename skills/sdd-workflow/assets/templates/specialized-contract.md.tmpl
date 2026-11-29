@@ -1,0 +1,36 @@
+---
+protocol: sdd/v1
+kind: contract
+contract_kind: <configured-contract-kind>
+id: <contract-id>
+title: <title>
+status: active
+owner_rules:
+  - <feature-id>/RULE-NN
+decision_refs: []
+extensions: {}
+---
+
+# <Contract Title>
+
+## Purpose and Scope
+
+<说明本专项契约拥有的领域结构，以及明确不拥有的业务语义。>
+
+## Contract
+
+<由项目 profile 定义的精确契约正文。>
+
+## Invariants
+
+- `[<feature-id>/RULE-NN]` <该专项领域必须保持的不变式>
+
+## Compatibility and Failure Semantics
+
+- <versioning, compatibility, error, concurrency, or migration semantics>
+
+## Derived Artifacts
+
+> 只列由本契约单向派生的产物；不把派生产物声明为真源。
+
+- `<derived path or runtime surface>`

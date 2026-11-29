@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sdd-workflow.local/schemas/config.schema.json",
+  "title": "SDD Project Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "paths", "identity", "contracts", "workflow", "openspec", "verification", "extensions"],
+  "properties": {
+    "version": {"const": 1},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "timezone"],
+      "properties": {
+        "language": {"type": "string", "minLength": 1},
+        "timezone": {"type": "string", "minLength": 1}
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prds", "features", "decisions", "migration_archive", "template_overrides", "cache"],
+      "properties": {
+        "prds": {"type": "string", "minLength": 1},
+        "features": {"type": "string", "minLength": 1},
+        "decisions": {"type": "string", "minLength": 1},
+        "migration_archive": {"type": "string", "minLength": 1},
+        "template_overrides": {"type": "string", "minLength": 1},
+        "cache": {"type": "string", "minLength": 1}
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prd", "change", "decision"],
+      "properties": {
+        "prd": {"$ref": "#/$defs/identity"},
+        "change": {"$ref": "#/$defs/identity"},
+        "decision": {"$ref": "#/$defs/identity"}
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kinds"],
+      "properties": {
+        "kinds": {"type": "array", "items": {"$ref": "#/$defs/contractKind"}}
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archive_confirmation", "maintenance_exemption"],
+      "properties": {
+        "implementation_authorization": {"enum": ["none", "risk-based", "human"], "deprecated": true, "description": "Legacy field; Gate B now approves contracts and implementation together."},
+        "archive_confirmation": {"enum": ["none", "human"]},
+        "maintenance_exemption": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "include", "exclude"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "include": {"type": "array", "items": {"type": "string"}},
+            "exclude": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "openspec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executable", "version", "root", "schema", "spec_sync"],
+      "properties": {
+        "executable": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "root": {"type": "string", "minLength": 1},
+        "schema": {"const": "sdd-change"},
+        "spec_sync": {"const": "forbidden"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commands"],
+      "properties": {
+        "commands": {"type": "object", "additionalProperties": {"$ref": "#/$defs/verificationCommand"}}
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "properties": {
+        "ui": {"$ref": "#/$defs/uiProfile"},
+        "verification": {"$ref": "#/$defs/verificationExtension"}
+      }
+    }
+  },
+  "$defs": {
+    "uiProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "stack", "skills", "extra_skills"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "stack": {"enum": ["none", "design", "vue", "react"]},
+        "contract_kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "skills": {
+          "type": "array", "uniqueItems": true,
+          "items": {"enum": ["ui-ux-pro-max", "frontend-design", "vue-best-practices", "vercel-react-best-practices"]}
+        },
+        "extra_skills": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "role", "path"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "role": {"enum": ["design-reference", "visual-baseline", "implementation", "review"]},
+              "path": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"enabled": {"const": true}}}, "then": {
+          "required": ["contract_kind"], "properties": {"stack": {"enum": ["design", "vue", "react"]}}
+        }},
+        {"if": {"properties": {"enabled": {"const": false}}}, "then": {
+          "properties": {"stack": {"const": "none"}, "skills": {"maxItems": 0}, "extra_skills": {"maxItems": 0}}
+        }}
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "pattern"],
+      "properties": {
+        "provider": {"enum": ["manual", "command"]},
+        "pattern": {"type": "string", "minLength": 1},
+        "command": {"type": "string", "minLength": 1}
+      }
+    },
+    "contractKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "format", "files", "owner_rule_key", "validators"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "format": {"const": "markdown"},
+        "files": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "owner_rule_key": {"type": "string", "minLength": 1},
+        "validators": {"type": "array", "items": {"type": "string"}},
+        "allow_multiple_owner_rules": {"type": "boolean"}
+      }
+    },
+    "verificationExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent_skills"],
+      "properties": {
+        "agent_skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "path"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "path": {"type": "string", "minLength": 1},
+              "covers": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      }
+    },
+    "verificationCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "required_for"],
+      "properties": {
+        "run": {"type": "string", "minLength": 1},
+        "required_for": {"type": "array", "items": {"type": "string"}},
+        "cwd": {"type": "string"},
+        "timeout_seconds": {"type": "integer", "minimum": 1},
+        "env": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

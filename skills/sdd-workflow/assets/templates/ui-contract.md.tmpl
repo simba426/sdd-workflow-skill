@@ -1,0 +1,44 @@
+---
+protocol: sdd/v1
+kind: contract
+contract_kind: ui
+id: <contract-id>
+title: <project UI foundation>
+status: active
+owner_rules:
+  - <feature-id>/RULE-NN
+decision_refs: []
+extensions:
+  direction: <mono | soft | vivid | custom>
+  color_modes: <light | dark | light-and-dark>
+---
+
+# <Project UI foundation>
+
+## Scope and Design Direction
+
+<目标用户、设备视口范围、所选结构方向（如内置 `mono` / `soft` / `vivid` 或项目自有体系）及风格原则；业务行为引用 Feature Rule，不重复定义。>
+
+## Semantic Tokens and Color Modes
+
+<三层 Token 归属（Primitive → Semantic `--ds-*` → 组件/Element Plus 映射）、支持的亮/暗模式（`light` / `dark` / 双模式）、语义色与状态色、字体与字号层级、圆角、阴影与行高密度。给出可执行的值或引用唯一权威样式文件（如 `frontend/src/theme.css`）。>
+
+## Shell Layout and Shared Components
+
+<导航骨架（图标栏 / 分组侧栏 / 顶部主导航）、页面头部、筛选栏、数据表格、描述列表、右侧表单抽屉、确认弹窗与分页等共享组件清单及复用规则。>
+
+## State Coverage and Content Voice
+
+<加载骨架（Loading）、空状态引导（Empty）、带 `code`/`requestId` 的错误诊断（Error）、无权限提示（403）、成功反馈、操作动词一致性与文案语气。业务权限和状态转换引用其拥有者。>
+
+## Responsive, Accessibility and Motion
+
+<目标视口范围内的布局断点、移动端抽屉导航、键盘与 `:focus-visible` 焦点环、亮/暗双模式 ≥ 4.5:1 对比度、`prefers-reduced-motion` 与性能约束；窄屏行为仅在明确纳入范围时定义。>
+
+## Approved Exceptions and References
+
+<仅列经过评审的局部例外、适用范围与理由；代表页面/截图包含版本引用。无例外时写明无。>
+
+## Derived Artifacts
+
+<CSS custom properties（`theme.css` / `style.css`）、共享组件与 Gate B 设计预览的单向派生关系；每个规范事实仅有一个拥有者。>

@@ -1,0 +1,165 @@
+/* Direction B: Soft Workspace — Notion / Arc inspired calm stone-and-spruce workspace */
+:root:not([data-direction]),
+html[data-direction="soft"] {
+  /* Tier 1: Primitives */
+  --ds-p-stone-50: #f5f5f2;
+  --ds-p-stone-100: #ecece7;
+  --ds-p-stone-200: #e2e2dc;
+  --ds-p-stone-300: #cfcfc7;
+  --ds-p-stone-600: #596159;
+  --ds-p-stone-800: #3d433d;
+  --ds-p-stone-950: #1b1e1b;
+  --ds-p-spruce-700: #1d6b50;
+  --ds-p-spruce-800: #165740;
+  --ds-p-spruce-300: #63d2aa;
+
+  /* Tier 3: Geometry, Typography & Density */
+  --ds-font-sans: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --ds-font-mono: "SF Mono", "JetBrains Mono", "Menlo", monospace;
+  --ds-font-size-base: 14.5px;
+  --ds-font-size-sm: 13px;
+  --ds-font-size-lg: 16px;
+  --ds-font-size-h1: 26px;
+  --ds-font-size-h2: 17px;
+  --ds-font-size-kpi: 28px;
+  --ds-heading-tracking: -0.015em;
+  --ds-line-height: 1.6;
+
+  --ds-radius-xs: 8px;
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 18px;
+  --ds-radius-pill: 999px;
+
+  --ds-page-padding: 34px;
+  --ds-panel-padding: 24px;
+  --ds-section-gap: 24px;
+  --ds-row-height: 52px;
+  --ds-cell-px: 16px;
+  --ds-cell-py: 13px;
+  --ds-sidebar-width: 248px;
+  --ds-topbar-height: 56px;
+  --ds-shadow-sm: 0 1px 2px rgba(24, 28, 24, 0.04), 0 6px 18px -10px rgba(24, 28, 24, 0.07);
+  --ds-shadow-md: 0 2px 6px rgba(24, 28, 24, 0.05), 0 14px 32px -16px rgba(24, 28, 24, 0.11);
+  --ds-shadow-overlay: 0 20px 44px -14px rgba(20, 24, 20, 0.2);
+}
+
+/* Tier 2: Semantic Light (Default for Soft Workspace) */
+:root:not([data-direction]),
+html[data-direction="soft"],
+html[data-direction="soft"][data-color-mode="light"] {
+  color-scheme: light;
+  --ds-bg-canvas: var(--ds-p-stone-50);
+  --ds-bg-surface: #ffffff;
+  --ds-bg-elevated: #ffffff;
+  --ds-bg-subtle: var(--ds-p-stone-100);
+  --ds-bg-hover: #e5e6e0;
+  --ds-bg-masthead: var(--ds-p-stone-50);
+  --ds-text-masthead: var(--ds-p-stone-950);
+  --ds-bg-zebra: transparent;
+
+  --ds-text-primary: var(--ds-p-stone-950);
+  --ds-text-secondary: var(--ds-p-stone-800);
+  --ds-text-muted: var(--ds-p-stone-600);
+
+  --ds-border-default: var(--ds-p-stone-200);
+  --ds-border-strong: var(--ds-p-stone-300);
+
+  --ds-accent: var(--ds-p-spruce-700);
+  --ds-accent-hover: var(--ds-p-spruce-800);
+  --ds-accent-text: #185c44;
+  --ds-accent-soft: #e4f2ec;
+  --ds-on-accent: #ffffff;
+
+  --ds-success: #15803d;
+  --ds-success-text: #166534;
+  --ds-success-soft: #e3f5ea;
+
+  --ds-warning: #b45309;
+  --ds-warning-text: #92400e;
+  --ds-warning-soft: #fbf0da;
+
+  --ds-danger: #b91c1c;
+  --ds-danger-text: #991b1b;
+  --ds-danger-soft: #fae4e4;
+
+  --ds-info: #0369a1;
+  --ds-info-text: #075985;
+  --ds-info-soft: #e2f1fa;
+}
+
+/* Tier 2: Semantic Dark */
+html[data-direction="soft"][data-color-mode="dark"] {
+  color-scheme: dark;
+  --ds-bg-canvas: #121513;
+  --ds-bg-surface: #1a1e1b;
+  --ds-bg-elevated: #222723;
+  --ds-bg-subtle: #222723;
+  --ds-bg-hover: #2a302b;
+  --ds-bg-masthead: #121513;
+  --ds-text-masthead: #ecefeb;
+  --ds-bg-zebra: transparent;
+
+  --ds-text-primary: #ecefeb;
+  --ds-text-secondary: #c3cbc3;
+  --ds-text-muted: #939e93;
+
+  --ds-border-default: #2c332d;
+  --ds-border-strong: #3a433b;
+
+  --ds-accent: #247a5b;
+  --ds-accent-hover: #2c8f6c;
+  --ds-accent-text: var(--ds-p-spruce-300);
+  --ds-accent-soft: rgba(99, 210, 170, 0.14);
+  --ds-on-accent: #ffffff;
+
+  --ds-success: #15803d;
+  --ds-success-text: #6ee7b7;
+  --ds-success-soft: rgba(110, 231, 183, 0.14);
+
+  --ds-warning: #b45309;
+  --ds-warning-text: #fcd34d;
+  --ds-warning-soft: rgba(252, 211, 77, 0.14);
+
+  --ds-danger: #b91c1c;
+  --ds-danger-text: #fca5a5;
+  --ds-danger-soft: rgba(252, 165, 165, 0.14);
+
+  --ds-info: #0369a1;
+  --ds-info-text: #7dd3fc;
+  --ds-info-soft: rgba(125, 211, 252, 0.14);
+
+  --ds-shadow-sm: 0 2px 10px -4px rgba(0, 0, 0, 0.45);
+  --ds-shadow-md: 0 12px 30px -12px rgba(0, 0, 0, 0.55);
+  --ds-shadow-overlay: 0 20px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-color-mode="auto"][data-direction="soft"] {
+    color-scheme: dark;
+    --ds-bg-canvas: #121513;
+    --ds-bg-surface: #1a1e1b;
+    --ds-bg-elevated: #222723;
+    --ds-bg-subtle: #222723;
+    --ds-bg-hover: #2a302b;
+    --ds-bg-masthead: #121513;
+    --ds-text-masthead: #ecefeb;
+    --ds-text-primary: #ecefeb;
+    --ds-text-secondary: #c3cbc3;
+    --ds-text-muted: #939e93;
+    --ds-border-default: #2c332d;
+    --ds-border-strong: #3a433b;
+    --ds-accent: #247a5b;
+    --ds-accent-hover: #2c8f6c;
+    --ds-accent-text: var(--ds-p-spruce-300);
+    --ds-accent-soft: rgba(99, 210, 170, 0.14);
+    --ds-success-text: #6ee7b7;
+    --ds-success-soft: rgba(110, 231, 183, 0.14);
+    --ds-warning-text: #fcd34d;
+    --ds-warning-soft: rgba(252, 211, 77, 0.14);
+    --ds-danger-text: #fca5a5;
+    --ds-danger-soft: rgba(252, 165, 165, 0.14);
+    --ds-info-text: #7dd3fc;
+    --ds-info-soft: rgba(125, 211, 252, 0.14);
+  }
+}

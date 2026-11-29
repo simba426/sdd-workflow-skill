@@ -1,0 +1,55 @@
+version: 1
+
+project:
+  language: zh-CN
+  timezone: Asia/Shanghai
+
+paths:
+  prds: .sdd/requirements/prds
+  features: .sdd/contracts/features
+  decisions: .sdd/decisions
+  migration_archive: .sdd/migrations/archive
+  template_overrides: .sdd/templates
+  cache: .sdd/.cache
+
+identity:
+  prd:
+    provider: manual
+    pattern: "PRD-[1-9][0-9]*"
+  change:
+    provider: manual
+    pattern: "CHG-[1-9][0-9]*"
+  decision:
+    provider: manual
+    pattern: "ADR-[0-9]{4}"
+
+contracts:
+  kinds: []
+
+workflow:
+  archive_confirmation: human
+  maintenance_exemption:
+    enabled: true
+    include: []
+    exclude:
+      - ".sdd/**/*.md"
+
+openspec:
+  executable: openspec
+  version: "<pinned-version>"
+  root: .sdd/openspec
+  schema: sdd-change
+  spec_sync: forbidden
+
+verification:
+  commands: {}
+
+# extensions.verification is optional and is not created by init.
+# It records project verification skills; it does not run them and does not replace verification.commands.
+# extensions:
+#   verification:
+#     agent_skills:
+#       - name: verify-app
+#         path: .cursor/skills/verify-app/SKILL.md
+#         covers: [ui]
+extensions: {}
